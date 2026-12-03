@@ -79,28 +79,38 @@ test('duplicates cannot pay twice and replaying a route after Shanghai midnight 
 });
 
 test('cash exchange debits coins and credits cash only on confirmation and retains partial cents', () => {
-  const ledger = recordStarterClaim([], 'mileage', beforeMidnight);
+  const mileageClaim = recordStarterClaim([], 'mileage', beforeMidnight);
+  const ledger = recordStarterClaim(mileageClaim, 'route', beforeMidnight);
   assert.equal(cashBalance(ledger), 0);
-  assert.equal(coinBalance(ledger), 120);
-  assert.deepEqual(quoteCashExchange(coinBalance(ledger)), { coins: 100, cents: 1 });
-  for (const coins of [0, 1, 120, 200]) {
+  assert.equal(coinBalance(ledger), 240);
+  assert.deepEqual(quoteCashExchange(199), { coins: 0, cents: 0 });
+  assert.deepEqual(quoteCashExchange(coinBalance(ledger)), { coins: 200, cents: 1 });
+  for (const coins of [0, 1, 100, 120, 400]) {
     assert.equal(recordCashExchange(ledger, coins, 'exchange-1', beforeMidnight), ledger);
   }
-  const exchanged = recordCashExchange(ledger, 100, 'exchange-1', afterMidnight);
-  assert.equal(coinBalance(exchanged), 20);
+  const exchanged = recordCashExchange(ledger, 200, 'exchange-1', afterMidnight);
+  assert.equal(coinBalance(exchanged), 40);
   assert.equal(cashBalance(exchanged), 1);
   assert.deepEqual(quoteCashExchange(coinBalance(exchanged)), { coins: 0, cents: 0 });
-  const newlyFunded = recordStarterClaim(exchanged, 'route', afterMidnight);
-  assert.equal(recordCashExchange(newlyFunded, 100, 'exchange-1', afterMidnight), newlyFunded);
+  const newlyFunded = recordStarterClaim(recordStarterClaim(exchanged, 'route', afterMidnight), 'mileage', afterMidnight);
+  assert.equal(recordCashExchange(newlyFunded, 200, 'exchange-1', afterMidnight), newlyFunded);
   assert.equal(coinDayProgress(exchanged, afterMidnight).earned, 0);
   assert.deepEqual(readCoinLedger(JSON.stringify(exchanged)), exchanged);
   assert.deepEqual(readCoinLedger('{bad'), []);
 });
 
+test('older cash exchanges retain the original cash credited', () => {
+  const history: CoinLedger = [{ kind: 'cash-exchange', id: 'legacy-exchange', at: beforeMidnight, coins: 100 }];
+  const ledger = readCoinLedger(JSON.stringify(history));
+  assert.deepEqual(ledger, history);
+  assert.equal(coinBalance(ledger), -100);
+  assert.equal(cashBalance(ledger), 1);
+});
+
 test('withdrawals use cash only and accept exact cents without overdrawing or repeating', () => {
-  const ledger: CoinLedger = [{ kind: 'demo-credit', id: 'demo-credit', at: beforeMidnight, coins: 10_000 }];
+  const ledger: CoinLedger = [{ kind: 'demo-credit', id: 'demo-credit', at: beforeMidnight, coins: 20_000 }];
   assert.equal(recordCashWithdrawal(ledger, '0.01', 'custom-1', beforeMidnight), ledger);
-  const exchanged = recordCashExchange(ledger, 10_000, 'exchange-1', beforeMidnight);
+  const exchanged = recordCashExchange(ledger, 20_000, 'exchange-1', beforeMidnight);
   const withdrawn = recordCashWithdrawal(exchanged, '0.29', 'custom-1', beforeMidnight);
   assert.equal(coinBalance(withdrawn), 0);
   assert.equal(cashBalance(withdrawn), 71);

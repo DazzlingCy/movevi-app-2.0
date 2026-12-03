@@ -22,7 +22,7 @@ export default function CitiesTab({ onCityClick }: { onCityClick?: (city: CityDa
     <div className="w-full h-full bg-[#05070A] flex flex-col text-slate-100 font-sans">
       {/* Header */}
       <div className="shrink-0 bg-black/40 backdrop-blur-md pt-safet pt-4 pb-4 border-b border-white/10 relative z-20 flex items-center justify-center px-4">
-        <h1 className="text-base font-bold text-center tracking-wider">城市列表</h1>
+        <h1 className="text-base font-bold text-center tracking-wider">探索世界</h1>
       </div>
 
       {/* Main Layout Area */}

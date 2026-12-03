@@ -1,13 +1,15 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Medal, Play, Sparkles, Trophy } from 'lucide-react';
-import { COIN_LOTTERY_NAME, COINS_PER_LANDMARK_MEDAL, getMedalLotteryStock, MEDAL_LOTTERY_DRAW_COST, MEDAL_LOTTERY_POOL_SIZE, MEDAL_LOTTERY_PRIZES, type LandmarkMedal } from '../journey/medalLottery';
+import { formatMedalDrawPrize, type MedalDrawEntry } from '../journey/coinRewards';
+import { COIN_LOTTERY_NAME, COINS_PER_LANDMARK_MEDAL, MEDAL_LOTTERY_DRAW_COST, MEDAL_LOTTERY_POOL_SIZE, MEDAL_LOTTERY_PRIZES, type LandmarkMedal } from '../journey/medalLottery';
 import Modal from './journey/Modal';
 import MedalLotterySubpage from './MedalLotterySubpage';
 import styles from './MedalLotteryView.module.css';
 
 interface MedalLotteryViewProps {
   balance: number;
-  wins: readonly number[];
+  wins: readonly MedalDrawEntry[];
+  stock: readonly number[];
   availableMedals: readonly LandmarkMedal[];
   exchangedMedals: readonly LandmarkMedal[];
   onExchange: (ids: readonly string[]) => Promise<number>;
@@ -64,7 +66,8 @@ function LotteryRules() {
       </section>
       <section>
         <h3>四、奖池与有效期</h3>
-        <p>奖池抽完后，本期抽奖结束。各档中奖概率按当前奖池的剩余份数计算。未兑换的勋章和未使用的金币将保留至下期。</p>
+        <p>每天北京时间 0 点开放 {MEDAL_LOTTERY_POOL_SIZE} 份现金红包，抽完后次日可继续。各档中奖概率按当日奖池的剩余份数计算。</p>
+        <p>未兑换的勋章和未使用的金币继续保留。</p>
       </section>
       <section>
         <h3>五、通用条款</h3>
@@ -76,7 +79,7 @@ function LotteryRules() {
 }
 
 export default function MedalLotteryView({
-  balance, wins, availableMedals, exchangedMedals, onExchange, onBack, onGoRun, onDraw, renderEarnings,
+  balance, wins, stock, availableMedals, exchangedMedals, onExchange, onBack, onGoRun, onDraw, renderEarnings,
 }: MedalLotteryViewProps) {
   const [toast, setToast] = useState('');
   const [result, setResult] = useState<string | null>(null);
@@ -89,7 +92,6 @@ export default function MedalLotteryView({
   const drawInProgress = useRef(false);
   const headingId = useId();
   const heading = (section: string) => headingId + '-' + section;
-  const stock = getMedalLotteryStock(wins);
   const remainingPool = stock.reduce((total, count) => total + count, 0);
 
   useEffect(() => () => {
@@ -227,7 +229,7 @@ export default function MedalLotteryView({
 
             <section className={styles.panel} aria-labelledby={heading('pool')}>
               <div className={styles.sectionHeading}>
-                <h2 id={heading('pool')}>第{eventNumber}期奖池</h2>
+                <h2 id={heading('pool')}>今日奖池</h2>
                 {infoLink('history')}
               </div>
               <div className={styles.poolBody}>
@@ -245,7 +247,7 @@ export default function MedalLotteryView({
 
             <section className={styles.panel} aria-labelledby={heading('prizes')}>
               <div className={styles.sectionHeading}>
-                <h2 id={heading('prizes')}>第{eventNumber}期奖励</h2>
+                <h2 id={heading('prizes')}>今日奖励</h2>
                 {infoLink('odds')}
               </div>
               <ul className={styles.prizes}>
@@ -277,15 +279,11 @@ export default function MedalLotteryView({
           exchangedMedals={exchangedMedals}
           onExchange={onExchange}
           onGetCoins={() => setSubpage('exchange')}
-          eventNumber={eventNumber}
           totalPool={MEDAL_LOTTERY_POOL_SIZE}
           remainingPool={remainingPool}
           rewards={MEDAL_LOTTERY_PRIZES}
           rules={<LotteryRules />}
-          wins={wins.map(index => {
-            const { amount, unit } = MEDAL_LOTTERY_PRIZES[index];
-            return amount + ' ' + unit;
-          })}
+          wins={wins.map(formatMedalDrawPrize)}
           rotation={rotation}
           spinning={spinning}
           modalOpen={result !== null}

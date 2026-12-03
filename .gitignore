@@ -6,3 +6,10 @@ dist/
 tmp/
 output/
 qa/
+
+# Local running-music test files.
+/public/audio/credits.txt
+/public/audio/jason-zhang-battle.mp3
+/public/audio/mayday-stubborn.mp3
+/public/audio/yu-quan-running.mp3
+/src/journey/runMusicLyrics.json

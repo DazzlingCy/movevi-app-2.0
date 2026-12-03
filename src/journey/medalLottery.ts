@@ -32,12 +32,17 @@ export const MEDAL_LOTTERY_PRIZES = [
   { level: '一等奖', amount: '16.6', unit: '元', count: 1 },
   { level: '二等奖', amount: '12.6', unit: '元', count: 2 },
   { level: '三等奖', amount: '6.6', unit: '元', count: 2 },
-  { level: '四等奖', amount: '2.66', unit: '元', count: 6 },
+  { level: '四等奖', amount: '2.40', unit: '元', count: 10 },
   { level: '五等奖', amount: '1.66', unit: '元', count: 11 },
-  { level: '六等奖', amount: '6', unit: '分', count: 178 },
+  { level: '六等奖', amount: '1', unit: '分', count: 274 },
 ] as const;
 
 export const MEDAL_LOTTERY_POOL_SIZE = MEDAL_LOTTERY_PRIZES.reduce((total, prize) => total + prize.count, 0);
+
+export function medalPrizeCents(prizeIndex: number) {
+  const { amount, unit } = MEDAL_LOTTERY_PRIZES[prizeIndex];
+  return Math.round(Number(amount) * (unit === '元' ? 100 : 1));
+}
 
 export function getMedalLotteryStock(wins: readonly number[]) {
   return MEDAL_LOTTERY_PRIZES.map(({ count }, index) =>

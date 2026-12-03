@@ -15,7 +15,6 @@ interface MedalLotterySubpageProps {
   exchangedMedals: readonly LandmarkMedal[];
   onExchange: (ids: readonly string[]) => Promise<number>;
   onGetCoins: () => void;
-  eventNumber: number;
   totalPool: number;
   remainingPool: number;
   rewards: ReadonlyArray<{ level: string; amount: string; unit: string }>;
@@ -48,7 +47,7 @@ function MedalFace({ medal }: { medal: LandmarkMedal }) {
 }
 
 export default function MedalLotterySubpage({
-  kind, balance, availableMedals, exchangedMedals, onExchange, onGetCoins, eventNumber, totalPool, remainingPool, rewards, rules, wins,
+  kind, balance, availableMedals, exchangedMedals, onExchange, onGetCoins, totalPool, remainingPool, rewards, rules, wins,
   rotation, spinning, modalOpen, onBack, onDraw,
 }: MedalLotterySubpageProps) {
   const [panel, setPanel] = useState<keyof typeof panelTitles | null>(null);
@@ -169,7 +168,7 @@ export default function MedalLotterySubpage({
               </div>
               <div className={styles.hub}>
                 <button type="button" onClick={onDraw} disabled={spinning || !enoughCoins || remainingPool === 0}
-                  aria-label={spinning ? '抽奖中' : `开始抽奖，消耗 ${drawCost} 金币`}>
+                  aria-label={spinning ? '抽奖中' : remainingPool === 0 ? '今日红包已抽完' : `开始抽奖，消耗 ${drawCost} 金币`}>
                   {spinning ? '抽奖中' : remainingPool === 0 ? '已抽完' : enoughCoins ? <>开始<br />抽奖</> : <>金币<br />不足</>}
                 </button>
               </div>
@@ -179,7 +178,7 @@ export default function MedalLotterySubpage({
               {!enoughCoins && remainingPool > 0 && <button type="button" onClick={onGetCoins}>去兑换金币 <ChevronRight size={14} aria-hidden="true" /></button>}
             </div>
             <section className={styles.pool}>
-              <h2>第{eventNumber}期奖池</h2>
+              <h2>今日奖池</h2>
               <div><span>剩 <strong>{remainingPool}</strong></span><span>总 <strong>{totalPool}</strong></span></div>
               <progress aria-label="剩余红包份数" value={remainingPool} max={totalPool} />
             </section>

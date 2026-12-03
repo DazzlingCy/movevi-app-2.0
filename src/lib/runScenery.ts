@@ -1,21 +1,29 @@
-const fastScenerySource = `${import.meta.env.BASE_URL}video/routes/hangzhou-city-fast.mp4`;
-const fallbackScenerySource = `${import.meta.env.BASE_URL}video/routes/hangzhou-city-demo.mp4`;
+import { chooseRunSceneryFormat, type RunSceneryFormat } from '../journey/sceneryFormat';
+
+const runSceneryMp4 = `${import.meta.env.BASE_URL}video/routes/panul-trail-demo.mp4`;
+const runSceneryHls = `${import.meta.env.BASE_URL}video/routes/panul-trail-ios/master.m3u8`;
+export const runSceneryPoster = `${import.meta.env.BASE_URL}video/routes/panul-trail-demo.webp`;
+
+export function preferredRunSceneryFormat(video: HTMLVideoElement): RunSceneryFormat {
+  return chooseRunSceneryFormat({
+    hlsPublished: import.meta.env.VITE_RUN_SCENERY_HLS === '1',
+    nativeHls: !!(video.canPlayType('application/vnd.apple.mpegurl') || video.canPlayType('application/x-mpegURL')),
+    userAgent: navigator.userAgent, platform: navigator.platform, maxTouchPoints: navigator.maxTouchPoints,
+  });
+}
+
+export function runSceneryUrl(format: RunSceneryFormat, retryId?: string): string {
+  const url = format === 'hls' ? runSceneryHls : runSceneryMp4;
+  return retryId ? `${url}?retry=${encodeURIComponent(retryId)}` : url;
+}
 
 export function createRunSceneryVideo(): HTMLVideoElement {
   const video = document.createElement('video');
-  video.preload = 'metadata';
+  video.preload = 'auto';
   video.defaultMuted = true;
   video.muted = true;
   video.playsInline = true;
   video.loop = true;
-  video.src = fastScenerySource;
+  video.poster = runSceneryPoster;
   return video;
-}
-
-export function reloadRunSceneryVideo(video: HTMLVideoElement): void {
-  const position = video.currentTime;
-  // Some browsers load the conventional MP4 more reliably than a fragmented MP4.
-  if (video.getAttribute('src') === fastScenerySource) video.src = fallbackScenerySource;
-  else video.load();
-  if (position > 0) video.currentTime = position;
 }

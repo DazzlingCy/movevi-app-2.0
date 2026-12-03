@@ -2,9 +2,12 @@ import { useId, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, Coins, Footprints, Gift, Globe2, Route, Sparkle, Users, Wallet, X } from 'lucide-react';
 import { COINS_PER_CENT, COINS_PER_YUAN, DAILY_COIN_CAP, MAX_WITHDRAWAL_CENTS, MILEAGE_REWARDS, ROUTE_REWARDS, STARTER_COIN_REWARDS, WITHDRAWAL_TIERS, cashChange, coinChange, formatCashValue, parseWithdrawalCents, quoteCashExchange, type CoinEntry, type CoinTrack, type WithdrawalTier } from '../journey/coinRewards';
 import { COIN_LOTTERY_NAME, COINS_PER_LANDMARK_MEDAL, MEDAL_LOTTERY_DRAW_COST } from '../journey/medalLottery';
+import { MILEAGE_TEAM_NAME, MILEAGE_TEAM_TIERS } from '../journey/mileageTeams';
 import type { useCoinRewards } from '../journey/useCoinRewards';
 import Modal from './journey/Modal';
 import styles from './EventsTab.module.css';
+
+const maxMileageTeamReward = Math.max(...MILEAGE_TEAM_TIERS.map(tier => tier.rewardCoins));
 
 interface BenefitsActions {
   onRun: () => void;
@@ -13,7 +16,7 @@ interface BenefitsActions {
   onSelectHundredCities: () => void;
 }
 
-type EventsTabProps = { rewards: ReturnType<typeof useCoinRewards>; onToast: (message: string) => void } & (
+type EventsTabProps = { rewards: ReturnType<typeof useCoinRewards>; onToast: (message: string) => void; cityRelayPreview?: boolean } & (
   (BenefitsActions & { onBackToLottery?: never })
   | ({ onBackToLottery: () => void } & Partial<Record<keyof BenefitsActions, never>>)
 );
@@ -109,12 +112,19 @@ function RewardHistory({ ledger, showCash, showExamples }: { ledger: CoinEntry[]
       title: entry.kind === 'starter-claim' ? `${trackNames[entry.track]}奖励`
         : entry.kind === 'exercise' ? entry.routeName
         : entry.kind === 'medal-exchange' ? '景点勋章兑换金币'
-        : entry.kind === 'medal-draw' ? COIN_LOTTERY_NAME
+        : entry.kind === 'team-route-reward' ? entry.mode === 'duo' ? '搭子小队双倍金币' : '搭子小队同路奖励'
+        : entry.kind === 'mileage-team-reward' ? MILEAGE_TEAM_NAME
+        : entry.kind === 'city-relay-reward' ? entry.teamId
+          ? entry.reward === 'personal' ? '搭子跑个人完赛' : '搭子跑双人完赛'
+          : entry.reward === 'personal' ? '拼城跑个人完赛' : '拼城跑小队达标'
+        : entry.kind === 'medal-draw' ? showCash ? '幸运大转盘中奖' : COIN_LOTTERY_NAME
         : entry.kind === 'cash-exchange' ? '金币兑换现金'
         : entry.kind === 'cash-withdrawal' ? '微信提现'
         : entry.kind === 'withdrawal' ? '模拟提现' : '演示余额',
       date: entryDate.format(entry.at),
-      detail: entry.kind === 'exercise' && !showCash ? `里程 +${entry.reward.mileage} · 路线完成 +${entry.reward.route}` : '',
+      detail: entry.kind === 'exercise' && !showCash ? `里程 +${entry.reward.mileage} · 路线完成 +${entry.reward.route}`
+        : entry.kind === 'team-route-reward' || entry.kind === 'city-relay-reward' ? entry.routeName
+        : entry.kind === 'mileage-team-reward' ? entry.targetName : '',
       delta: change(entry),
     })),
     ...exampleRows.slice(0, exampleCount).map((entry, index) => ({
@@ -144,7 +154,7 @@ function RewardHistory({ ledger, showCash, showExamples }: { ledger: CoinEntry[]
   );
 }
 
-export default function EventsTab({ rewards, onRun, onToast, onSelectMedalLottery, onSelectTeamRelay, onSelectHundredCities, onBackToLottery }: EventsTabProps) {
+export default function EventsTab({ rewards, onRun, onToast, onSelectMedalLottery, onSelectTeamRelay, onSelectHundredCities, onBackToLottery, cityRelayPreview = false }: EventsTabProps) {
   const [rulesOpen, setRulesOpen] = useState(false);
   const [historyTab, setHistoryTab] = useState<HistoryTab | null>(null);
   const [earningsOpen, setEarningsOpen] = useState(false);
@@ -179,7 +189,7 @@ export default function EventsTab({ rewards, onRun, onToast, onSelectMedalLotter
   const activities = [
     { name: COIN_LOTTERY_NAME, description: '勋章兑金币，金币抽现金红包', icon: Gift, theme: 'gold', select: onSelectMedalLottery },
     { name: '百人百城计划', description: '打卡全球城市，圆梦旅行大奖', icon: Globe2, theme: 'red', select: onSelectHundredCities },
-    { name: '环球搭子小队', description: '双人组队，完成城市路线', icon: Users, theme: 'sand', select: onSelectTeamRelay, hidden: true },
+    { name: cityRelayPreview ? MILEAGE_TEAM_NAME : '环球搭子小队', description: cityRelayPreview ? `组队跑步达标，每人最高领 ${maxMileageTeamReward} 金币` : '双人异步解锁，金币翻倍', icon: Users, theme: 'sand', select: onSelectTeamRelay, hidden: false },
   ].filter(activity => !activity.hidden);
   const routeCount = Math.min(rewards.today.routes.size, ROUTE_REWARDS.length);
   const amount = tier === 'custom' ? customAmount : tier;
