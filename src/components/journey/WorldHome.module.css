@@ -174,11 +174,8 @@
 .cityHeading { display: flex; align-items: baseline; gap: 9px; white-space: nowrap; }
 .countryCount { color: #bbc9de; font-size: 15px; line-height: 1.1; font-weight: 500; font-variant-numeric: tabular-nums; }
 .countryCount strong { margin-right: 2px; color: #a8f5e6; font-size: 18px; font-weight: 650; }
-.heading:has(.chooseNext) .cityHeading {
-  flex-direction: column;
-  gap: 1px;
-  line-height: 1.2;
-}
+.heading:has(.chooseNext) { white-space: nowrap; }
+.heading:has(.chooseNext) .cityHeading { gap: 6px; }
 .heading:has(.chooseNext) h1 { font-size: 17px; }
 @container (width < 365px) {
   .sheet .heading, .cityHeading { gap: 6px; }
@@ -602,10 +599,18 @@
   font-weight: 600;
   color: #d6d3ff;
 }
-@media (max-width: 355px) {
-  .heading:has(.chooseNext) { gap: 5px; }
+@container (width < 400px) {
+  .heading:has(.chooseNext) { gap: 6px; }
   .heading .chooseNext { padding-inline: 7px; }
+  .heading:has(.chooseNext) .overviewButton { padding-inline: 8px 10px; }
+}
+@container (width < 380px) {
   .heading .chooseNext svg { display: none; }
+}
+@container (width < 350px) {
+  .heading:has(.chooseNext) h1 { font-size: 16px; }
+  .heading:has(.chooseNext) .overviewButton svg { display: none; }
+  .heading:has(.chooseNext) .overviewButton { padding-inline: 9px 12px; }
 }
 
 .picker {
@@ -627,10 +632,9 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
-  flex: 0 0 clamp(130px, 24%, 235px);
+  flex: 0 0 clamp(120px, 24% - 24px, 211px);
   gap: 14px;
 }
-.recap > div { margin-top: auto; }
 .recap img, .recap::before {
   position: absolute;
   inset: 0;
@@ -656,6 +660,7 @@
   font-size: 13px;
 }
 .recap strong {
+  margin-top: auto;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -664,7 +669,7 @@
   text-shadow: 0 1px 6px #101a2e77;
 }
 .recap svg { width: 1.05em; height: 1.05em; color: #a5f6d9; }
-.recap p, .allDone p { margin: 5px 0 0; font-size: 13px; color: #c8d5e9; }
+.allDone p { margin: 5px 0 0; font-size: 13px; color: #c8d5e9; }
 .picker .heading { min-height: 48px; padding-top: 6px; }
 .picker .cityCount { margin-left: auto; }
 .picker .continents { flex: none; padding-bottom: 8px; }
@@ -711,7 +716,7 @@
   .picker { overflow-y: auto; }
   .picker .overviewList { min-height: 125px; }
   .recap { flex-direction: row; align-items: center; flex-basis: auto; }
-  .recap > div { margin-top: 0; }
+  .recap strong { margin-top: 0; }
   .recap button { flex: none; align-self: center; order: 0; }
 }
 @media (max-width: 360px), (max-height: 700px) {

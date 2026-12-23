@@ -848,8 +848,8 @@ function RouteCompletePage({ city, route, completed, result, firstCompletion, on
   );
 }
 
-function CityCompletePage({ city, completedCount, candidates, initialId, onLater, onTravel }: {
-  city: JourneyCity; completedCount: number; candidates: JourneyCity[]; initialId: string;
+function CityCompletePage({ city, candidates, initialId, onLater, onTravel }: {
+  city: JourneyCity; candidates: JourneyCity[]; initialId: string;
   onLater: () => void; onTravel: (cityId: string) => void;
 }) {
   const [continent, setContinent] = useState<CityContinentFilter>('全部');
@@ -872,10 +872,7 @@ function CityCompletePage({ city, completedCount, candidates, initialId, onLater
     <main className={homeStyles.picker} id="main-content" aria-labelledby="next-title">
       <header className={homeStyles.recap}>
         <CityImage src={homeCardCover(city)} alt="" loading="eager" />
-        <div>
-          <strong><Medal aria-hidden="true" />{city.name}已完成</strong>
-          <p>跑完 {city.routes.length} 条路线 · 累计点亮 {completedCount} 座城市</p>
-        </div>
+        <strong><Medal aria-hidden="true" />{city.name}已完成</strong>
         {!finished && <button type="button" onClick={onLater}>稍后再选</button>}
       </header>
       {finished ? (
@@ -2016,7 +2013,7 @@ export default function JourneyApp() {
         : state.currentPage === 'routeComplete' && state.lastRun && lastRunCity && lastRunRoute ? <motion.div className="screen-layer" key="route-complete" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}><RouteCompletePage city={lastRunCity} route={lastRunRoute} completed={getCompletedRouteIds(state, lastRunCity.id).length} result={state.lastRun} firstCompletion={state.lastRun.isFirstCompletion} onNext={() => { setActiveTab('home'); dispatch({ type: 'NAVIGATE', page: 'home' }); window.setTimeout(() => openCity(state.currentCityId), 0); }} onMap={() => selectPrimaryTab('world')} /></motion.div>
         : state.currentPage === 'cityComplete' ? (
           <motion.div className="screen-layer" key="city-complete" initial={{ opacity: 0, y: reduceMotion ? 0 : 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-            <CityCompletePage city={currentCity} completedCount={totals.completedCities}
+            <CityCompletePage city={currentCity}
               candidates={candidateCities} initialId={homeCityId}
               onLater={() => { setHomeCityId(currentCity.id); dispatch({ type: 'NAVIGATE', page: 'home' }); }}
               onTravel={cityId => dispatch({ type: 'SELECT_NEXT_CITY', cityId })} />
