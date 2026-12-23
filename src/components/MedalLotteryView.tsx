@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, Medal, Play, Sparkles, Trophy } from 'lucide-react';
-import { formatMedalDrawPrize, type MedalDrawEntry } from '../journey/coinRewards';
-import { COIN_LOTTERY_NAME, COINS_PER_LANDMARK_MEDAL, MEDAL_LOTTERY_DRAW_COST, MEDAL_LOTTERY_POOL_SIZE, MEDAL_LOTTERY_PRIZES, type LandmarkMedal } from '../journey/medalLottery';
+import { ChevronLeft, ChevronRight, Coins, Medal, Play, Sparkles, Trophy } from 'lucide-react';
+import { formatCashValue, formatMedalDrawPrize, type MedalDrawEntry } from '../journey/coinRewards';
+import { COIN_LOTTERY_NAME, COINS_PER_LANDMARK_MEDAL, MEDAL_LOTTERY_DRAW_COST, MEDAL_LOTTERY_PAYOUT_TEXT, MEDAL_LOTTERY_POOL_CENTS, MEDAL_LOTTERY_POOL_SIZE, MEDAL_LOTTERY_PRIZES, type LandmarkMedal } from '../journey/medalLottery';
 import Modal from './journey/Modal';
 import MedalLotterySubpage from './MedalLotterySubpage';
 import styles from './MedalLotteryView.module.css';
 
 interface MedalLotteryViewProps {
+  backLabel: string;
   balance: number;
   wins: readonly MedalDrawEntry[];
   stock: readonly number[];
@@ -21,14 +22,15 @@ interface MedalLotteryViewProps {
 
 const eventNumber = 16;
 const imageBase = import.meta.env.BASE_URL + 'images/welfare/';
-const oddsFormat = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 2 });
+const oddsFormat = new Intl.NumberFormat('zh-CN', { style: 'percent', minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const poolSize = MEDAL_LOTTERY_POOL_SIZE.toLocaleString('zh-CN');
 const medalValue = COINS_PER_LANDMARK_MEDAL.toLocaleString('zh-CN');
 const drawCost = MEDAL_LOTTERY_DRAW_COST.toLocaleString('zh-CN');
 
 const stepItems = [
   { description: '跑完路线，获得景点勋章', action: '去跑步' },
   { description: `每枚勋章可兑换 ${medalValue} 金币`, action: '兑换金币' },
-  { description: `消耗 ${drawCost} 金币抽一次现金红包`, action: '去抽奖' },
+  { description: `消耗 ${drawCost} 金币抽一次现金红包`, action: '去抽奖', primary: true },
   { description: '前往「我的钱包」提现', action: '去提现' },
 ];
 
@@ -62,11 +64,11 @@ function LotteryRules() {
       <section>
         <h3>三、兑换金币与抽奖</h3>
         <p>在「福利」进入「金币抽奖」，点击「兑换金币」并选择勋章。每枚勋章可兑换 {medalValue} 金币，支持批量兑换。兑换所得计入金币余额。</p>
-        <p>在「幸运大转盘」每次消耗 {drawCost} 金币抽取现金红包。兑换和扣费记录可在「金币明细」查看。</p>
+        <p>在「幸运大转盘」消耗 {drawCost} 金币可抽一次现金红包，{MEDAL_LOTTERY_PAYOUT_TEXT}。兑换和扣费记录可在「金币明细」查看。</p>
       </section>
       <section>
         <h3>四、奖池与有效期</h3>
-        <p>每天北京时间 0 点开放 {MEDAL_LOTTERY_POOL_SIZE} 份现金红包，抽完后次日可继续。各档中奖概率按当日奖池的剩余份数计算。</p>
+        <p>每天北京时间 0 点补满 {poolSize} 份现金红包，共 {formatCashValue(MEDAL_LOTTERY_POOL_CENTS)}。每抽一次，按各档剩余份数重新计算中奖概率。抽完后次日可继续。</p>
         <p>未兑换的勋章和未使用的金币继续保留。</p>
       </section>
       <section>
@@ -79,7 +81,7 @@ function LotteryRules() {
 }
 
 export default function MedalLotteryView({
-  balance, wins, stock, availableMedals, exchangedMedals, onExchange, onBack, onGoRun, onDraw, renderEarnings,
+  backLabel, balance, wins, stock, availableMedals, exchangedMedals, onExchange, onBack, onGoRun, onDraw, renderEarnings,
 }: MedalLotteryViewProps) {
   const [toast, setToast] = useState('');
   const [result, setResult] = useState<string | null>(null);
@@ -144,7 +146,7 @@ export default function MedalLotteryView({
     <div className={styles.page}>
       <div className={styles.screen} hidden={subpage !== null} inert={result !== null || info !== null}>
         <header className={styles.nav}>
-          <button type="button" className={styles.iconButton} onClick={onBack} aria-label="返回福利">
+          <button type="button" className={styles.iconButton} onClick={onBack} aria-label={backLabel}>
             <ChevronLeft size={26} aria-hidden="true" />
           </button>
           <h1>{COIN_LOTTERY_NAME}</h1>
@@ -162,14 +164,20 @@ export default function MedalLotteryView({
                 {infoLink('rules')}
               </div>
               <div className={styles.eventBanner}>
-                <p className={styles.eventTitle}><span>{COIN_LOTTERY_NAME}<Sparkles size={15} aria-hidden="true" /></span></p>
-                <p className={styles.eventRates}>
-                  <span>1 枚勋章兑 <strong>{medalValue}</strong> 金币</span>
-                  <span>抽 1 次用 <strong>{drawCost}</strong> 金币</span>
-                </p>
+                <p className={styles.payoutRange}>{MEDAL_LOTTERY_PAYOUT_TEXT}</p>
+                <dl className={styles.eventRates}>
+                  <div>
+                    <dt><Medal size={15} aria-hidden="true" />每枚勋章可兑</dt>
+                    <dd><strong>{medalValue}</strong> 金币</dd>
+                  </div>
+                  <div>
+                    <dt><Coins size={15} aria-hidden="true" />每次抽奖消耗</dt>
+                    <dd><strong>{drawCost}</strong> 金币</dd>
+                  </div>
+                </dl>
                 <div className={styles.eventMetrics}>
-                  <span><strong>1237</strong> 人报名</span>
-                  <span className={styles.coinBalance}>金币余额 <strong>{balance.toLocaleString('zh-CN')}</strong></span>
+                  <span>报名人数 <strong>1,237</strong></span>
+                  <span>金币余额 <strong>{balance.toLocaleString('zh-CN')}</strong></span>
                 </div>
 
                 <div className={styles.schedule}>
@@ -194,12 +202,12 @@ export default function MedalLotteryView({
             <section className={styles.panel} aria-labelledby={heading('steps')}>
               <div className={styles.sectionHeading}><h2 id={heading('steps')}>参与步骤</h2></div>
               <ol className={styles.steps}>
-                {stepItems.map(({ description, action }, index) => (
+                {stepItems.map(({ description, action, primary }, index) => (
                   <li key={action}>
                     <span className={styles.stepNumber} aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
                     <div className={styles.stepBody}>
                       <p>{description}</p>
-                      <button type="button" className={styles.primary} onClick={stepActions[index]}>{action}</button>
+                      <button type="button" className={primary ? styles.primary : styles.secondary} onClick={stepActions[index]}>{action}</button>
                     </div>
                   </li>
                 ))}
@@ -234,8 +242,8 @@ export default function MedalLotteryView({
               </div>
               <div className={styles.poolBody}>
                 <div>
-                  <p>共 <strong>{MEDAL_LOTTERY_POOL_SIZE}</strong> 份红包</p>
-                  <p className={styles.remaining}>剩余 <strong>{remainingPool}</strong> 份</p>
+                  <p>共 <strong>{poolSize}</strong> 份红包</p>
+                  <p className={styles.remaining}>剩余 <strong>{remainingPool.toLocaleString('zh-CN')}</strong> 份</p>
                 </div>
                 <div className={styles.poolArt} aria-hidden="true">
                   <Sparkles size={20} />
@@ -260,7 +268,7 @@ export default function MedalLotteryView({
                       </div>
                       <h3>{level}</h3>
                     </div>
-                    <p>（{count}份）</p>
+                    <p>（{count.toLocaleString('zh-CN')} 份）</p>
                   </li>
                 ))}
               </ul>
@@ -293,15 +301,37 @@ export default function MedalLotteryView({
       )}
 
       {info && (
-        <Modal labelId={heading('info')} onClose={() => setInfo(null)} className={styles.dialog} backdropClassName={styles.backdrop}>
+        <Modal labelId={heading('info')} onClose={() => setInfo(null)} className={info === 'odds' ? styles.dialog + ' ' + styles.oddsDialog : styles.dialog} backdropClassName={styles.backdrop}>
           <h2 id={heading('info')}>{infoPanels[info].title}</h2>
           {info === 'rules' ? <LotteryRules /> : <p>{infoPanels[info].body}</p>}
           {info === 'odds' && (
-            <dl className={styles.odds}>
-              {MEDAL_LOTTERY_PRIZES.map(({ level }, index) => (
-                <div key={level}><dt>{level}</dt><dd>{oddsFormat.format(remainingPool ? stock[index] / remainingPool : 0)}</dd></div>
-              ))}
-            </dl>
+            <table className={styles.odds} aria-label="今日奖池明细">
+              <thead>
+                <tr>
+                  <th>奖项</th><th>单份</th><th>{remainingPool === MEDAL_LOTTERY_POOL_SIZE ? '份数' : '剩余'}</th>
+                  <th>{remainingPool === MEDAL_LOTTERY_POOL_SIZE ? '初始概率' : '当前概率'}</th><th>小计</th>
+                </tr>
+              </thead>
+              <tbody>
+                {MEDAL_LOTTERY_PRIZES.map(({ level, cents }, index) => (
+                  <tr key={level}>
+                    <th scope="row">{level}</th>
+                    <td>{formatCashValue(cents)}</td>
+                    <td>{stock[index].toLocaleString('zh-CN')}</td>
+                    <td>{oddsFormat.format(remainingPool ? stock[index] / remainingPool : 0)}</td>
+                    <td>{formatCashValue(cents * stock[index])}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" colSpan={2}>合计</th>
+                  <td>{remainingPool.toLocaleString('zh-CN')}</td>
+                  <td>{oddsFormat.format(remainingPool ? 1 : 0)}</td>
+                  <td>{formatCashValue(MEDAL_LOTTERY_PRIZES.reduce((sum, prize, i) => sum + prize.cents * stock[i], 0))}</td>
+                </tr>
+              </tfoot>
+            </table>
           )}
           <button type="button" className={styles.primary} onClick={() => setInfo(null)}>知道了</button>
         </Modal>

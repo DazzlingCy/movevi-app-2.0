@@ -1,3 +1,7 @@
+import { LOCAL_IMAGE_MANIFEST } from '../data/localImageManifest';
+import { getRouteCover } from '../data/routeCovers';
+import { hasPublishedCityRoutes, JOURNEY_ROUTE_LIBRARY } from './data';
+import type { RunSceneArtwork } from './runSceneArtwork';
 import { getSceneContentRoute, RUN_SCENES, type RunScene, type RunSceneMode, type SceneContent } from './runScenes';
 
 // MOVE VI 全球实境跑内容标签体系与 APP 场景化推荐方案，第三节。
@@ -171,6 +175,26 @@ const sceneRoutes = RUN_SCENES.flatMap(scene => scene.entries.flatMap(entry => {
 const previewPool = sceneRoutes.flatMap(({ scene, entry }) =>
   'cityId' in entry ? [] : [{ entry, backdropHue: entry.backdropHue ?? scene.backdropHue }],
 );
+const previewBatchSize = 6;
+const sceneRouteIds = new Set(sceneRoutes.map(({ route }) => route.id));
+const publishedRouteEntries = JOURNEY_ROUTE_LIBRARY.filter(city => hasPublishedCityRoutes(city.id)).flatMap(city => city.routes.flatMap(route => {
+  const coverImage = getRouteCover(city.name, route.order)?.src;
+  if (!coverImage || !LOCAL_IMAGE_MANIFEST[coverImage] || sceneRouteIds.has(route.id)) return [];
+  return [{ image: route.id, title: city.name, cityId: city.id, routeId: route.id, coverImage }];
+}));
+const refreshPool = Array.from(new Map<string, SceneContent>(
+  [...sceneRoutes.map(({ entry }) => entry), ...publishedRouteEntries].map(entry => [entry.coverImage ?? entry.image, entry]),
+).values());
+export { refreshPool as RUN_SCENE_ROUTE_POOL };
+
+function takeRandomRoutes(available: SceneContent[], count: number) {
+  const entries: SceneContent[] = [];
+  while (entries.length < count && available.length > 0) {
+    const index = Math.floor(Math.random() * available.length);
+    entries.push(...available.splice(index, 1));
+  }
+  return entries;
+}
 
 type PreviewChoice = Pick<RunSceneMode, 'id' | 'label'>;
 export type RunSceneChoice = RunSceneMode | PreviewChoice;
@@ -187,13 +211,18 @@ export function chooseRunScenePreview(choice: PreviewChoice, previousLeadImage?:
   if (!first) return null;
 
   const remaining = previewPool.filter(({ entry }) => entry.image !== first.entry.image).map(({ entry }) => entry);
-  const entries: [SceneContent, ...SceneContent[]] = [first.entry];
-  while (entries.length < 4 && remaining.length > 0) {
-    const index = Math.floor(Math.random() * remaining.length);
-    entries.push(...remaining.splice(index, 1));
-  }
+  const entries: RunSceneMode['entries'] = [first.entry, ...takeRandomRoutes(remaining, previewBatchSize - 1)];
 
   return { ...choice, backdropHue: first.backdropHue, entries };
+}
+
+export function getNextRunScenePreviewEntries(current: RunSceneMode['entries'], seenImages: ReadonlySet<string>): RunSceneMode['entries'] {
+  const currentImages = new Set(current.map(entry => entry.image));
+  const available = refreshPool.filter(entry => !currentImages.has(entry.image));
+  const fresh = takeRandomRoutes(available.filter(entry => !seenImages.has(entry.image)), previewBatchSize);
+  const rest = takeRandomRoutes(available.filter(entry => seenImages.has(entry.image)), previewBatchSize - fresh.length);
+  const [first, ...remaining] = [...fresh, ...rest];
+  return first ? [first, ...remaining] : current;
 }
 
 function getTagMode(key: RunSceneTagKey, label: string, durationMinutes?: number): RunSceneChoice {
@@ -225,10 +254,10 @@ export const RUN_SCENE_TAG_GROUPS = TAG_GROUPS.map(group => ({
 }));
 
 export const RUN_SCENE_SIDEBAR_TAGS = ([
-  { key: 'purpose:改善久坐状态', label: '改善久坐' },
-  { key: 'lifestyle:周末居家', label: '周末居家' },
-  { key: 'training:坡度训练', label: '坡度训练' },
-] satisfies { key: RunSceneTagKey; label: string }[]).map(tag => ({
+  { key: 'purpose:改善久坐状态', label: '改善久坐', cover: 'desk-break', hue: 135, description: '起身走走，舒展肩背', demoRunnerCount: 12836 },
+  { key: 'lifestyle:周末居家', label: '周末居家', cover: 'weekend-at-home', hue: 30, description: '在家动一动，轻松过周末', demoRunnerCount: 9624 },
+  { key: 'training:坡度训练', label: '坡度训练', cover: 'incline-training', hue: 205, description: '迎坡而上，提升耐力', demoRunnerCount: 7651 },
+] satisfies { key: RunSceneTagKey; label: string; cover: RunSceneArtwork; hue: number; description: string; demoRunnerCount: number }[]).map(tag => ({
   ...tag,
   mode: getTagMode(tag.key, tag.label),
 }));

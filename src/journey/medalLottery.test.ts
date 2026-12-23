@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cashBalance, coinBalance, coinDayProgress, formatMedalDrawPrize, getAvailableMedals, getExchangedMedals, getMedalDraws, getMedalLotteryDayStock, readCoinLedger, recordMedalDraw, recordMedalExchange, settleCoinWorkout, type CoinLedger, type CoinWorkout } from './coinRewards';
 import { getJourneyCity } from './data';
-import { getRunMedals, MEDAL_LOTTERY_POOL_SIZE, PREVIEW_AVAILABLE_MEDALS, PREVIEW_EXCHANGED_MEDALS } from './medalLottery';
+import { getRunMedals, MEDAL_LOTTERY_POOL_CENTS, MEDAL_LOTTERY_POOL_SIZE, MEDAL_LOTTERY_PRIZES, PREVIEW_AVAILABLE_MEDALS, PREVIEW_EXCHANGED_MEDALS, selectMedalLotteryPrize } from './medalLottery';
 
 const now = Date.UTC(2026, 10, 16, 2);
 
@@ -65,6 +65,17 @@ test('recorded prizes retain their payouts after the daily pool is redistributed
   assert.equal(formatMedalDrawPrize({ ...fourthDraw, prizeCents: undefined }), '2.66 元');
 });
 
+test('previous 300-prize pool entries retain cash and coin values across reloads', () => {
+  const history = [1_660, 1_260, 660, 240, 166, 1].map((prizeCents, prizeIndex) => ({
+    kind: 'medal-draw', id: `previous-${prizeIndex}`, at: now, coins: 500, prizeIndex, prizeCents,
+  }));
+  const ledger = readCoinLedger(JSON.stringify([...history, { ...history[4], id: 'wrong-tier', prizeCents: 500 }]));
+  assert.deepEqual(ledger, history);
+  assert.equal(cashBalance(ledger), 3_987);
+  assert.equal(coinBalance(ledger), -3_000);
+  assert.deepEqual(getMedalDraws(ledger).map(formatMedalDrawPrize), ['1 分', '1.66 元', '2.4 元', '6.6 元', '12.6 元', '16.6 元']);
+});
+
 test('settlement credits only valid route runs and uses one medal per configured landmark', () => {
   const route = getJourneyCity('tokyo')!.routes[0];
   const names = route.landmarks.slice(0, 2);
@@ -92,7 +103,8 @@ test('draws debit the same wallet and avoid replayed IDs and depleted prize tier
   const first = recordMedalDraw([seed], 'draw-1', now, 0);
   assert.ok(first);
   assert.equal(first.prizeIndex, 0);
-  assert.equal(first.prizeCents, 1_660);
+  assert.equal(first.prizeCents, 1_000);
+  assert.equal(formatMedalDrawPrize(first), '10.00 元');
   assert.equal(coinBalance([seed, first]), 500);
   assert.equal(recordMedalDraw([seed, first], 'draw-1', now, 0), null);
   const second = recordMedalDraw([seed, first], 'draw-2', now, 0);
@@ -104,29 +116,47 @@ test('draws debit the same wallet and avoid replayed IDs and depleted prize tier
   assert.equal(recordMedalDraw(ledger, 'draw-3', now), null);
 });
 
-test('the 300 daily prizes replenish at Beijing midnight and prior prizes remain in history', () => {
+test('the initial and remaining odds follow the exact prize counts', () => {
+  assert.equal(MEDAL_LOTTERY_POOL_SIZE, 1_500);
+  assert.equal(MEDAL_LOTTERY_POOL_CENTS, 10_000);
+  const stock = getMedalLotteryDayStock([], now);
+  assert.deepEqual(stock, [1, 1, 3, 18, 322, 1_155]);
+  assert.deepEqual(MEDAL_LOTTERY_PRIZES.map((prize, i) => prize.cents * stock[i]), [1_000, 500, 300, 360, 3_220, 4_620]);
+  const frequency = stock.map(() => 0);
+  for (let slot = 0; slot < MEDAL_LOTTERY_POOL_SIZE; slot++) {
+    frequency[selectMedalLotteryPrize(stock, (slot + .5) / MEDAL_LOTTERY_POOL_SIZE)]++;
+  }
+  assert.deepEqual(frequency, stock);
+  assert.deepEqual(frequency.map(count => (100 * count / MEDAL_LOTTERY_POOL_SIZE).toFixed(3)),
+    ['0.067', '0.067', '0.200', '1.200', '21.467', '77.000']);
+  assert.equal(selectMedalLotteryPrize([0, 0, 0, 0, 1, 1], .49), 4);
+  assert.equal(selectMedalLotteryPrize([0, 0, 0, 0, 1, 1], .50), 5);
+});
+
+test('all 1,500 daily prizes pay exactly 100 yuan and replenish at Beijing midnight', () => {
   const midnight = Date.parse('2026-12-03T00:00:00+08:00');
-  const seed = recordMedalExchange([], Array.from({ length: 302 }, (_, index) => ({
+  const seed = recordMedalExchange([], Array.from({ length: MEDAL_LOTTERY_POOL_SIZE + 2 }, (_, index) => ({
     id: `medal-${index}`, cityId: 'tokyo', name: `景点 ${index}`,
   })), midnight - 1);
   assert.ok(seed);
   const ledger: CoinLedger = [seed];
-  assert.deepEqual(getMedalLotteryDayStock(ledger, midnight - 1), [1, 2, 2, 10, 11, 274]);
-  for (let index = 0; index < 300; index++) {
+  for (let index = 0; index < MEDAL_LOTTERY_POOL_SIZE; index++) {
     const draw = recordMedalDraw(ledger, `draw-${index}`, midnight - 1, 0);
     assert.ok(draw);
     ledger.push(draw);
   }
-  assert.equal(recordMedalDraw(ledger, 'draw-300', midnight - 1, 0), null);
+  assert.deepEqual(getMedalLotteryDayStock(ledger, midnight - 1), [0, 0, 0, 0, 0, 0]);
+  assert.equal(recordMedalDraw(ledger, 'next-draw', midnight - 1, 0), null);
   assert.equal(coinBalance(ledger), 1_000);
   assert.equal(cashBalance(ledger), 10_000);
-  assert.deepEqual(getMedalLotteryDayStock(ledger, midnight), [1, 2, 2, 10, 11, 274]);
-  const draw = recordMedalDraw(ledger, 'draw-300', midnight, .99);
+  assert.deepEqual(getMedalLotteryDayStock(ledger, midnight), [1, 1, 3, 18, 322, 1_155]);
+  const draw = recordMedalDraw(ledger, 'next-draw', midnight, .99);
   assert.ok(draw);
   assert.equal(draw.prizeIndex, 5);
-  assert.equal(draw.prizeCents, 1);
-  assert.equal(formatMedalDrawPrize(draw), '1 分');
+  assert.equal(draw.prizeCents, 4);
+  assert.equal(formatMedalDrawPrize(draw), '0.04 元');
   assert.equal(formatMedalDrawPrize({ ...draw, prizeCents: undefined }), '6 分');
-  assert.equal(cashBalance([...ledger, draw]), 10_001);
-  assert.equal(getMedalDraws(readCoinLedger(JSON.stringify([...ledger, draw]))).length, 301);
+  const restored = readCoinLedger(JSON.stringify([...ledger, draw]));
+  assert.equal(cashBalance(restored), 10_004);
+  assert.equal(getMedalDraws(restored).length, 1_501);
 });

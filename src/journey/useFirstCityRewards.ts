@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { bindFirstCity, claimFirstCityReward, completeFirstCityRoute, emptyFirstCityRewards, FIRST_CITY_REWARDS_STORAGE, observeFirstCityRewards, type FirstCityRewardsState, type FirstCityTaskId } from './firstCityRewards';
 import type { JourneyState } from './types';
+import type { useCoinRewards } from './useCoinRewards';
 
-export function useFirstCityRewards(initial: FirstCityRewardsState, journey: JourneyState, connected: boolean, ready: boolean, persist: boolean) {
+export function useFirstCityRewards(initial: FirstCityRewardsState, journey: JourneyState, connected: boolean, ready: boolean, persist: boolean, wallet: Pick<ReturnType<typeof useCoinRewards>, 'firstCityClaims' | 'creditFirstCity'>) {
   const [state, setState] = useState(initial);
   const latest = useRef(initial);
   const [storageFailed, setStorageFailed] = useState(false);
@@ -22,19 +23,16 @@ export function useFirstCityRewards(initial: FirstCityRewardsState, journey: Jou
     next = observeFirstCityRewards(next, connected, id, journey.completedRouteIdsByCity[id] ?? []);
     commit(next);
   }, [journey, connected, ready, commit]);
+  // The wallet owns new claims, so the balance and task status always update together.
+  const claims = [...wallet.firstCityClaims, ...state.claims.filter(old => !wallet.firstCityClaims.some(entry => entry.taskId === old.taskId))];
   return {
-    state, storageFailed,
+    state: { ...state, claims }, storageFailed,
     bind(cityId: string, routeIds: readonly string[]) { commit(bindFirstCity(latest.current, cityId, routeIds)); },
     completeRoute(cityId: string, routeId: string) { commit(completeFirstCityRoute(latest.current, cityId, routeId)); },
-    claim(taskId: FirstCityTaskId) {
-      const result = claimFirstCityReward(latest.current, taskId);
-      if (!result.success) return result;
-      // Persist before acknowledging a claim; duplicate clicks within this run remain idempotent.
-      if (persist) {
-        try { localStorage.setItem(FIRST_CITY_REWARDS_STORAGE, JSON.stringify(result.state)); }
-        catch { setStorageFailed(true); return { state:latest.current, success:false, message:'暂时无法保存领取记录，请检查浏览器存储后重试' }; }
-      }
-      latest.current = result.state; setState(result.state); setStorageFailed(false);
+    async claim(taskId: FirstCityTaskId) {
+      const result = claimFirstCityReward({ ...latest.current, claims }, taskId);
+      if (!result.claim) return result;
+      if (!await wallet.creditFirstCity(result.claim)) return { success:false, message:'金币未入账，请刷新后重试' };
       return result;
     },
     reset() { commit(emptyFirstCityRewards()); }

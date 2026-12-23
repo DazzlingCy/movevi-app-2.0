@@ -1,13 +1,13 @@
-import StickyHeroNav from './StickyHeroNav';
+import StickyHeroNav, { HeroBackButton } from './StickyHeroNav';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  ArrowRight,
   Check,
   ChevronLeft,
   Download,
   FileText,
   Flame,
   Images,
+  Lock,
   MapPin,
   MessageCircle,
   Route,
@@ -88,9 +88,7 @@ export default function CityRouteOverviewView({
 
     const uniqueSpots = new Set(routes.flatMap(route => route.spotNames));
     const completedCount = routes.filter(route => route.completed).length;
-    const currentRoute = routes.find(route => !route.completed && route.unlocked)
-      ?? routes.find(route => !route.completed)
-      ?? null;
+    const currentRoute = routes.find(route => !route.completed && route.unlocked);
     const totals = routes.reduce((sum, route) => ({
       distance: sum.distance + route.distanceKm,
       duration: sum.duration + route.durationMinutes,
@@ -112,92 +110,83 @@ export default function CityRouteOverviewView({
     return <CityReportView city={city} overview={overview} onBack={() => setShowReport(false)} />;
   }
 
-  return (
-    <main className="h-full w-full overflow-y-auto bg-[#f2f4f7] text-slate-900 hide-scrollbar" id="main-content">
-      <StickyHeroNav transparent>
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="返回城市路线列表"
-          className="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/25 text-white backdrop-blur-md transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-        >
-          <ChevronLeft size={26} />
-        </button>
-      </StickyHeroNav>
-      <header className="relative min-h-[272px] overflow-hidden bg-slate-950 text-white">
-        <CityImage src={city.image} alt="" fallbackLabel={city.name} className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,8,13,.36),rgba(5,8,13,.48)_40%,rgba(5,8,13,.94))]" />
+  const next = overview.currentRoute;
+  const hasLockedRoutes = overview.routes.some(route => !route.unlocked);
 
-        <div className="absolute inset-x-0 bottom-0 z-10 px-5 pb-11">
-          <span className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-orange-200"><Route size={14} /> 路线概览</span>
-          <p className="mt-3 max-w-[330px] text-[12px] leading-5 text-white/72">先了解城市路线、沿途景点与运动强度。路线将依次解锁，陪你逐步跑遍整座城市。</p>
+  return (
+    <main className="h-full w-full overflow-y-auto overscroll-contain bg-[#0b0d12] text-[#f2f3f8] hide-scrollbar" id="main-content">
+      <StickyHeroNav transparent>
+        <HeroBackButton onClick={onBack} label="返回城市路线列表" />
+      </StickyHeroNav>
+      <header className="relative flex min-h-[230px] items-end overflow-hidden px-5 pt-24 pb-6">
+        <CityImage src={city.image} alt="" fallbackLabel={city.name} loading="eager" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_15%,rgba(11,13,18,.58)_56%,#0b0d12_100%)]" />
+        <div className="relative">
+          <h1 className="text-2xl font-bold">{city.name}路线概览</h1>
+          <p className="mt-2 text-[13px] leading-5 text-slate-200">
+            {cityCompleted ? '全部路线已完成，可查看城市报告。'
+              : next ? '按顺序完成路线，探索沿途景点。'
+              : '将这座城市选为下一站后，路线会依次解锁。'}
+          </p>
         </div>
       </header>
 
-      <div className="relative z-20 -mt-7 space-y-4 px-4 pb-12">
-        <section className="rounded-[24px] border border-white bg-white p-4 shadow-[0_14px_40px_rgba(15,23,42,.10)]" aria-label="城市路线计划概览">
-          <div className="flex items-start justify-between gap-4">
-            <h1 className="text-[24px] font-black tracking-[-.04em]">{city.name}路线概览</h1>
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-orange-50 text-orange-500"><Route size={19} /></span>
+      <div className="space-y-6 px-4 pb-[calc(24px+env(safe-area-inset-bottom))]">
+        <section className="rounded-[20px] border border-white/10 bg-[#15191f] p-4" aria-label="城市路线计划概览">
+          <div className="grid grid-cols-4 divide-x divide-white/10">
+            <OverviewMetric dark label="路线" value={`${overview.routes.length}`} unit="条" />
+            <OverviewMetric dark label="景点" value={`${overview.uniqueSpotCount}`} unit="处" />
+            <OverviewMetric dark label="里程" value={overview.totals.distance.toFixed(1)} unit="km" />
+            <OverviewMetric dark label="时长" value={totalDurationMetric.value} unit={totalDurationMetric.unit} />
           </div>
-          <div className="mt-4 grid grid-cols-4 divide-x divide-slate-100">
-            <OverviewMetric label="路线" value={`${overview.routes.length}`} unit="条" />
-            <OverviewMetric label="景点" value={`${overview.uniqueSpotCount}`} unit="处" />
-            <OverviewMetric label="里程" value={overview.totals.distance.toFixed(1)} unit="km" />
-            <OverviewMetric label="时长" value={totalDurationMetric.value} unit={totalDurationMetric.unit} />
-          </div>
-          <div className="mt-4 border-t border-slate-100 pt-3" aria-label={`当前已完成 ${overview.completedCount} / ${overview.routes.length} 段路线`}>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[10px] font-semibold text-slate-500">当前进度 <strong className="ml-1 text-[12px] font-black text-slate-800">{overview.completedCount}/{overview.routes.length}</strong></span>
-              <span className="min-w-0 truncate text-right text-[9px] font-semibold text-orange-600">{overview.currentRoute ? `下一段 · ${String(overview.currentRoute.order).padStart(2, '0')} ${overview.currentRoute.title}` : '城市路线已全部完成'}</span>
+          <div className="mt-4 border-t border-white/10 pt-3">
+            <div className="flex items-center justify-between gap-3 text-xs">
+              <span className="shrink-0 text-slate-300">已完成 <strong className="ml-1 tabular-nums text-white">{overview.completedCount}/{overview.routes.length}</strong></span>
+              {next ? (
+                <span className="min-w-0 truncate text-[#c8c9ff]">下一段 · {next.title}</span>
+              ) : cityCompleted ? (
+                <span className="text-[#74d8b6]">已跑遍{city.name}</span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-slate-300"><Lock size={13} aria-hidden="true" />待解锁</span>
+              )}
             </div>
-            <div className="mt-2 grid grid-cols-10 gap-1" role="progressbar" aria-label="城市路线完成进度" aria-valuemin={0} aria-valuemax={overview.routes.length} aria-valuenow={overview.completedCount}>
-              {overview.routes.map(route => {
-                const current = overview.currentRoute?.order === route.order;
-                return <i key={route.order} className={`h-1.5 rounded-full ${route.completed ? 'bg-emerald-400' : current ? 'bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,.38)]' : 'bg-slate-200'}`} />;
-              })}
+            <div className="mt-2 grid auto-cols-fr grid-flow-col gap-1" role="progressbar" aria-label="城市路线完成进度" aria-valuemin={0} aria-valuemax={overview.routes.length} aria-valuenow={overview.completedCount}>
+              {overview.routes.map(route => (
+                <i key={route.order} className={`h-1.5 rounded-full ${route.completed ? 'bg-[#74d8b6]' : route === next ? 'bg-[#b4b6ff]' : 'bg-slate-600'}`} />
+              ))}
             </div>
           </div>
         </section>
 
-        <section className="rounded-[24px] border border-slate-200/80 bg-white p-4 shadow-[0_10px_30px_rgba(15,23,42,.06)]" aria-labelledby="route-map-title">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <span className="text-[10px] font-bold tracking-[.12em] text-orange-500">路线明细</span>
-              <h2 id="route-map-title" className="mt-1 text-xl font-black tracking-[-.03em]">每一段跑多远，经过哪里</h2>
+        <section aria-labelledby="route-map-title">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="route-map-title" className="text-base font-semibold">路线明细</h2>
+            <div className="flex gap-3" aria-label="路线状态说明">
+              {overview.completedCount > 0 && <RouteLegend color="bg-[#74d8b6]" label="已完成" />}
+              {next && <RouteLegend color="bg-[#b4b6ff]" label="下一段" />}
+              {hasLockedRoutes && <RouteLegend color="bg-slate-500" label="待解锁" />}
             </div>
-            <span className="mt-1 shrink-0 rounded-full bg-slate-100 px-2.5 py-1.5 text-[10px] font-bold text-slate-500">全程 {overview.routes.length} 段</span>
           </div>
-          <div className="mt-3 flex flex-wrap gap-2" aria-label="路线状态说明">
-            <RouteLegend color="bg-emerald-400" label="已完成" />
-            <RouteLegend color="bg-orange-500" label="下一段" />
-            <RouteLegend color="bg-slate-300" label="待解锁" />
-          </div>
-          <ol className="mt-4 space-y-1">
+          <ol className="mt-3 space-y-2">
             {overview.routes.map((route, index) => {
-              const current = overview.currentRoute?.order === route.order;
+              const current = route === next;
               return (
-                <li key={route.order} className="grid grid-cols-[28px_minmax(0,1fr)] gap-2.5">
-                  <div className="relative flex justify-center pt-3">
-                    {index < overview.routes.length - 1 && <span className={`absolute bottom-[-8px] top-8 w-px ${route.completed ? 'bg-emerald-200' : 'bg-slate-200'}`} aria-hidden="true" />}
-                    <span className={`relative z-10 grid h-6 w-6 place-items-center rounded-full text-[9px] font-black tabular-nums ${route.completed ? 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200' : current ? 'bg-orange-500 text-white shadow-[0_4px_12px_rgba(249,115,22,.28)]' : 'bg-white text-slate-400 ring-1 ring-slate-200'}`}>
-                      {route.completed ? <Check size={12} strokeWidth={3} /> : String(route.order).padStart(2, '0')}
+                <li key={route.order} className="grid grid-cols-[26px_minmax(0,1fr)] gap-2.5">
+                  <div className="relative flex justify-center pt-3" aria-hidden="true">
+                    {index < overview.routes.length - 1 && <span className={`absolute -bottom-5 top-[38px] w-px ${route.completed ? 'bg-[#74d8b6]/40' : 'bg-slate-700'}`} />}
+                    <span className={`relative grid h-[26px] w-[26px] place-items-center rounded-full text-[11px] font-semibold tabular-nums ${route.completed ? 'bg-[#17352f] text-[#74d8b6]' : current ? 'bg-[#b4b6ff] text-[#17152d]' : 'bg-[#1b2029] text-slate-300'}`}>
+                      {route.completed ? <Check size={13} strokeWidth={2.5} /> : String(route.order).padStart(2, '0')}
                     </span>
                   </div>
-                  <article className={`min-w-0 rounded-2xl border px-3 py-3 transition-colors ${current ? 'border-orange-200 bg-[linear-gradient(135deg,#fff7ed,#fffaf6)]' : route.completed ? 'border-transparent bg-white' : 'border-slate-100 bg-slate-50/70'}`}>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <h3 className={`min-w-0 truncate text-[13px] font-black ${current ? 'text-slate-900' : route.completed ? 'text-slate-600' : 'text-slate-700'}`}>{route.title}</h3>
-                          {current && <span className="shrink-0 rounded-full bg-orange-100 px-2 py-0.5 text-[8px] font-black text-orange-600">下一段</span>}
-                        </div>
-                        <span className="mt-1.5 block truncate text-[10px] text-slate-400">{route.spotNames.join(' → ')}</span>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <strong className="block text-[10px] font-black text-slate-600">{route.distanceKm.toFixed(1)} km</strong>
-                        <span className="mt-1.5 block text-[9px] text-slate-400">{formatMinutes(route.durationMinutes)}</span>
-                      </div>
+                  <article aria-current={current ? 'step' : undefined} className={`min-w-0 rounded-2xl border p-3 ${current ? 'border-[#a4a7ff]/70 bg-[#1c1d31]' : 'border-white/5 bg-[#14171e]'}`}>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h3 className="text-sm font-semibold">{route.title}</h3>
+                      {current
+                        ? <span className="shrink-0 text-[11px] text-[#c8c9ff]">下一段</span>
+                        : <span className="sr-only">{route.completed ? '已完成' : '待解锁'}</span>}
                     </div>
+                    <p className="mt-1 text-xs leading-5 text-slate-400">{route.spotNames.join(' → ')}</p>
+                    <p className="mt-1.5 text-xs tabular-nums text-slate-300">{route.distanceKm.toFixed(1)} km · {formatMinutes(route.durationMinutes)}</p>
                   </article>
                 </li>
               );
@@ -205,8 +194,8 @@ export default function CityRouteOverviewView({
           </ol>
         </section>
 
-        <button type="button" onClick={cityCompleted ? () => setShowReport(true) : onBack} className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-black text-white transition active:scale-[.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${cityCompleted ? 'bg-[linear-gradient(135deg,#10b981,#059669)] shadow-[0_12px_28px_rgba(5,150,105,.24)] focus-visible:ring-emerald-500' : 'bg-[linear-gradient(135deg,#ff7b50,#ff5b2d)] shadow-[0_12px_28px_rgba(255,91,45,.25)] focus-visible:ring-orange-500'}`}>
-          {cityCompleted ? <><FileText size={17} /> 查看城市报告</> : <>了解完成，继续运动 <ArrowRight size={17} /></>}
+        <button type="button" onClick={cityCompleted ? () => setShowReport(true) : onBack} className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 font-semibold motion-safe:transition-transform motion-safe:active:scale-[.985] ${cityCompleted ? 'bg-[#74d8b6] text-[#09281f]' : 'bg-[#b4b6ff] text-[#17152d]'}`}>
+          {cityCompleted ? <><FileText size={17} aria-hidden="true" />查看城市报告</> : <><ChevronLeft size={17} aria-hidden="true" />返回路线列表</>}
         </button>
       </div>
     </main>
@@ -472,14 +461,14 @@ function CityReportView({ city, overview, onBack }: { city: CityData; overview: 
 
   return (
     <main className="h-full w-full overflow-y-auto bg-[#edf3f0] text-slate-900 hide-scrollbar" id="main-content">
-      <StickyHeroNav>
+      <StickyHeroNav transparent>
         <button type="button" onClick={onBack} aria-label="返回路线概览" className="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/25 text-white backdrop-blur-md transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
           <ChevronLeft size={26} />
         </button>
       </StickyHeroNav>
       <header className="relative min-h-[320px] overflow-hidden bg-emerald-950 text-white">
         <CityImage src={city.image} alt="" fallbackLabel={city.name} className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(2,20,16,.34),rgba(2,20,16,.52)_42%,rgba(2,20,16,.96))]" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_25%,rgba(2,20,16,.52)_50%,rgba(2,20,16,.96))]" />
 
         <div className="absolute inset-x-0 bottom-0 z-10 px-5 pb-12">
           <span className="mb-2 flex items-center gap-1.5 text-xs font-bold text-emerald-300"><Trophy size={15} /> 城市报告</span>
@@ -581,18 +570,18 @@ function ReportHighlight({ icon, label, value, detail }: { icon: ReactNode; labe
 
 function RouteLegend({ color, label }: { color: string; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-50 px-2.5 py-1.5 text-[9px] font-semibold text-slate-500">
+    <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-300">
       <i className={`h-1.5 w-1.5 rounded-full ${color}`} aria-hidden="true" />
       {label}
     </span>
   );
 }
 
-function OverviewMetric({ label, value, unit }: { label: string; value: string; unit?: string }) {
+function OverviewMetric({ label, value, unit, dark = false }: { label: string; value: string; unit?: string; dark?: boolean }) {
   return (
-    <div className="min-w-0 px-2 text-center first:pl-0 last:pr-0">
-      <strong className="block truncate text-lg font-black text-slate-800">{value}{unit && <small className="ml-0.5 text-[9px] font-bold text-slate-400">{unit}</small>}</strong>
-      <span className="mt-1 block text-[9px] font-medium text-slate-400">{label}</span>
+    <div className={`min-w-0 text-center first:pl-0 last:pr-0 ${dark ? 'px-0.5' : 'px-2'}`}>
+      <strong className={`block truncate text-lg ${dark ? 'font-semibold text-white' : 'font-black text-slate-800'}`}>{value}{unit && <small className="ml-0.5 text-[9px] font-bold text-slate-400">{unit}</small>}</strong>
+      <span className={`mt-1 block font-medium text-slate-400 ${dark ? 'text-[11px]' : 'text-[9px]'}`}>{label}</span>
     </div>
   );
 }

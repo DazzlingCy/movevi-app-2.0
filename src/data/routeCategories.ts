@@ -1,7 +1,10 @@
+import { ADDITIONAL_CITIES } from '../journey/additionalCities';
+
 export type RouteCategory = '自然类' | '历史类' | '文化类' | '生活类';
 
 // 按各城市路线的主要地标配置，分类不随完成或解锁状态变化。
 const ROUTE_CATEGORIES: Record<string, readonly RouteCategory[]> = {
+  ...Object.fromEntries(ADDITIONAL_CITIES.map(city => [city.name, city.categories])),
   杭州: ['自然类', '自然类', '自然类', '历史类', '生活类', '生活类', '生活类', '历史类', '自然类', '自然类'],
   北京: ['历史类', '历史类', '历史类', '自然类', '自然类', '历史类', '自然类', '历史类', '生活类', '历史类'],
   上海: ['历史类', '生活类', '自然类', '自然类', '历史类', '历史类', '文化类', '生活类', '生活类', '自然类'],

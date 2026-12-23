@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 import { LOCAL_IMAGE_MANIFEST } from '../src/data/localImageManifest';
 import { CITIES } from '../src/data/cities';
 import { ROUTE_COVERS } from '../src/data/routeCovers';
+import { CITY_PHOTOS } from '../src/data/additionalPhotos';
 import { cityCoverPath, recommendationCoverPath } from '../src/lib/localImages';
 
 const run = promisify(execFile);
@@ -24,7 +25,11 @@ function localCovers(urls: string[]) {
 }
 
 const routeCovers = localCovers(Object.values(ROUTE_COVERS).flat().map(({ src }) => src));
-const cityCovers = localCovers([...CITIES.map(city => city.image), ...[...cityBlock.matchAll(/https:\/\/[^']+/g)].map(match => match[0])]);
+const cityCovers = localCovers([
+  ...CITIES.map(city => city.image),
+  ...Object.values(CITY_PHOTOS).map(photos => photos[0].src),
+  ...[...cityBlock.matchAll(/https:\/\/[^']+/g)].map(match => match[0]),
+]);
 const routeVariants = [
   { size: 'feature', filter: "scale=w='min(1120,iw)':h='min(1120,ih)':force_original_aspect_ratio=decrease", quality: '85' },
   { size: 'thumbnail', filter: 'crop=min(iw\\,ih):min(iw\\,ih),scale=192:192', quality: '82' },
@@ -39,7 +44,7 @@ const mobileOnly = process.argv.includes('--mobile');
 const jobs = [
   ...routeCovers.flatMap(cover => routeVariants.map(variant => ({ cover, ...variant, target: recommendationCoverPath(cover, variant.size) }))),
   ...cityCovers.flatMap(cover => cityVariants.map(variant => ({ cover, ...variant, target: cityCoverPath(cover, variant.size) }))),
-].filter(job => !mobileOnly || (job.size !== 'feature' && job.size !== 'thumbnail'));
+].filter(job => job.cover !== job.target && (!mobileOnly || (job.size !== 'feature' && job.size !== 'thumbnail')));
 
 await Promise.all([...new Set(jobs.map(job => job.target.slice(0, job.target.lastIndexOf('/'))))]
   .map(directory => mkdir(resolve(publicDir, directory), { recursive: true })));

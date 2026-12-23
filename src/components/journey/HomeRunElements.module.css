@@ -1,61 +1,3 @@
-.panel {
-  --progress-accent: var(--journey-accent);
-  display: grid;
-  gap: 12px;
-}
-
-.panel[data-status='completed'] { --progress-accent: #6bd7b3; }
-.panel:is([data-status='locked'], [data-status='candidate']) { --progress-accent: #9da1af; }
-
-.progressHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 14px;
-}
-
-.progressHeader :global(.journey-progress__topline) {
-  margin-inline-start: auto;
-  align-items: baseline;
-  justify-content: flex-start;
-  gap: 8px;
-}
-.panel :global(.journey-progress__topline) strong {
-  color: #f4f3fa;
-  font-size: 25px;
-  font-variant-numeric: tabular-nums;
-}
-.panel :global(.journey-progress__topline) strong small { margin-inline-start: 2px; color: #aeb0be; font-size: 12px; }
-.panel :global(.journey-progress__topline) > span { color: #c5c6d2; font-weight: 550; }
-.runnerCount {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: #bec1d0;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.runnerCount svg { width: 13px; height: 13px; color: var(--progress-accent); }
-.coverContent { align-items:flex-end; gap:16px; inset-inline:18px; }
-.coverContent > div { flex:1; min-width:0; }
-.coverContent :global(.destination-card__kicker) { margin-bottom:8px; color:#d9dae2; }
-.cityHeading { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; }
-.cityHeading > small {
-  color: #d9dae2;
-  font: 500 12px/1.3 var(--font-body);
-  letter-spacing: normal;
-  white-space: nowrap;
-}
-.browseRoute { position:absolute; z-index:4; left:15%; right:15%; bottom:clamp(10px,2.5%,22px); display:flex; align-items:center; gap:10px; min-width:0; min-height:60px; margin:0; padding:8px 12px; border:1px solid #a9a2f33b; border-radius:13px; background:#171b27; color:#edf0f8; text-align:left; cursor:pointer; opacity:0; visibility:hidden; pointer-events:none; translate:0 6px; transition:opacity .18s ease,translate .2s ease,visibility .18s; }
-:global(.home-city-swipe-zone:has(.destination-carousel.is-browsing)) .browseRoute { opacity:1; visibility:visible; pointer-events:auto; translate:0 0; }
-.browseRoute:focus-visible { outline:2px solid #b8acff; outline-offset:3px; }
-.browseRoute:active { background:#202332; }
-.browseRouteCover { flex:0 0 42px; width:42px; height:42px; object-fit:cover; border-radius:8px; }
-.browseRouteBody { display:grid; gap:4px; flex:1; min-width:0; }
-.browseRouteBody > strong { color:#ece9ff; font-size:14px; font-weight:650; line-height:18px; }
-.browseRouteDetail { overflow:hidden; color:#b5b9ce; font-size:11px; line-height:14px; white-space:nowrap; text-overflow:ellipsis; }
-.browseRouteArrow { flex:0 0 14px; width:14px; height:14px; color:#b9b2f2; }
 .dailySummary { position:relative; flex:0 0 166px; display:grid; grid-template-columns:58px minmax(0,1fr); align-items:center; column-gap:8px; row-gap:3px; width:166px; margin:0; padding:11px 10px; border:1px solid #ffffff14; border-radius:14px; background:#0d121c99; text-align:left; text-shadow:0 1px 4px #00000080; transition:background .18s ease,border-color .18s ease; }
 .dailySummary .goalRing { grid-column:1; grid-row:1 / 4; }
 .dailySummary[data-state='complete'] { border-color:#6bd7b330; }
@@ -73,20 +15,21 @@
 .cityTotals {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding-block: 10px;
-  border-radius: 10px;
-  background: #1b1d26;
+  padding-block: 3px;
 }
-.cityTotals > div { display: grid; min-width: 0; gap: 4px; padding-inline: 10px; }
-.cityTotals > div + div { border-inline-start: 1px solid #ffffff12; }
+.cityTotals > div { display: grid; min-width: 0; gap: 3px; }
+.cityTotals > div + div { padding-left: 18%; border-inline-start: 1px solid #ffffff26; }
 .cityTotals span { display: flex; align-items: center; gap: 5px; color: #bec1d0; font-size: 11px; line-height: 14px; }
 .cityTotals span svg { flex: 0 0 12px; width: 12px; height: 12px; color: var(--progress-accent); }
 .cityTotals strong { color: #f2f3fa; font-size: 16px; font-weight: 650; line-height: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cityTotals small { margin-inline-start: 4px; color: #b3b7c6; font-size: 10px; font-weight: 450; }
 @media (max-width: 360px) {
-  .panel { gap: 10px; }
-  .cityTotals > div { padding-inline: 8px; }
+  .cityTotals > div + div { padding-left: 12%; }
   .cityTotals strong { font-size: 15px; }
+}
+@media (max-height: 680px) {
+  .cityTotals { padding-block: 1px; }
+  .cityTotals > div { gap: 1px; }
 }
 .goalRing { --goal-color:#b8acff; position:relative; display:grid; width:58px; height:58px; place-items:center; }
 .goalRing[data-complete='true'] { --goal-color:#6bd7b3; }
@@ -115,29 +58,26 @@
 .goalError { margin:0 0 16px; color:#ffb7aa; font-size:12px; line-height:18px; }
 .saveGoal { width:100%; min-height:48px; border:0; border-radius:14px; background:#aaa3ff; color:#17152d; font-size:15px; font-weight:650; }
 .saveGoal:active { background:#c5bfff; }
-@media (max-width:360px) { .coverContent { gap:12px; } .dailySummary { flex-basis:150px; width:150px; grid-template-columns:48px minmax(0,1fr); column-gap:6px; padding-inline:8px; } .dailySummary .goalRing { width:48px; height:48px; } .goalPercentage { font-size:15px; } .dailyDistance { font-size:24px; } .coverContent :global(h2) { font-size:32px; overflow-wrap:anywhere; } }
+
 @media (max-height:640px) {
-  .browseRoute { min-height:52px; padding:5px 7px; gap:6px; border-radius:10px; }
-  .browseRouteCover { flex-basis:34px; width:34px; height:34px; border-radius:6px; }
-  .browseRouteBody { gap:1px; }
   .dailySummary { padding-block:8px; }
   .dailySummary .goalRing { width:46px; height:46px; }
   .goalPercentage { font-size:15px; }
 }
-@media (prefers-reduced-motion:reduce) { .browseRoute { transition:none; } .goalFill { transition:none; } }
-:global([data-reduced-motion='true']) .browseRoute { transition:none; }
+
+@media (prefers-reduced-motion:reduce) { .goalFill { transition:none; } }
 :global([data-reduced-motion='true']) .goalFill { transition:none; }
 .track {
   --track-accent: var(--progress-accent);
   --run-play-state: paused;
   --run-effect-visibility: hidden;
   position: relative;
+  flex: 1;
   height: 22px;
-  margin-top: 5px;
 }
-.track[data-state='current'] { height: 38px; }
-.segments { position: absolute; right: 31px; bottom: 6px; left: 0; display: grid; gap: 4px; height: 8px; }
-.segments i { position: relative; overflow: hidden; border-radius: 999px; background: #323441; }
+.track[data-state='current'] { height: 31px; }
+.segments { position: absolute; right: 28px; bottom: 7px; left: 0; display: grid; gap: 3px; height: 6px; }
+.segments i { position: relative; overflow: hidden; border-radius: 999px; background: #ffffff38; }
 .segments i[data-complete='true'] {
   background: linear-gradient(180deg, var(--track-accent), color-mix(in srgb, var(--track-accent) 76%, #24253f));
 }
@@ -170,7 +110,7 @@
   color: var(--track-accent);
 }
 .runnerMarker {
-  --runner-size: 28px;
+  --runner-size: 24px;
   --stride-duration: .54s;
   position: absolute;
   left: clamp(calc(var(--runner-size) / 2), var(--runner-progress), calc(100% - var(--runner-size) / 2));
@@ -208,8 +148,8 @@
 .runningFigure .frontArm, .runningFigure .backArm { transform-box:view-box; transform-origin:50% 37.5%; animation:armStride var(--stride-duration) ease-in-out infinite; animation-play-state:var(--run-play-state); }
 .runningFigure .frontLeg, .runningFigure .backLeg { transform-box:view-box; transform-origin:41.67% 62.5%; animation:legStride var(--stride-duration) ease-in-out infinite; animation-play-state:var(--run-play-state); }
 .runningFigure .backArm, .runningFigure .backLeg { animation-delay:calc(var(--stride-duration) / -2); }
-:global(.destination-journey-card.is-active) .track[data-state='current'] { --run-play-state: running; --run-effect-visibility: visible; }
-:global(.destination-carousel.is-browsing) .track[data-state='current'] { --run-play-state: paused; --run-effect-visibility: hidden; }
+.track[data-state='current'] { --run-play-state: running; --run-effect-visibility: visible; }
+
 @keyframes runStep {
   0%, 100% { transform: translate(-1px, 0) rotate(-3deg); }
   48% { transform: translate(1px, -3px) rotate(4deg); }

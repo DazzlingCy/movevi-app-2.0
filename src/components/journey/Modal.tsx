@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { motion, type HTMLMotionProps } from 'motion/react';
 
 interface ModalProps {
   children: ReactNode;
@@ -6,11 +7,14 @@ interface ModalProps {
   onClose?: () => void;
   className?: string;
   backdropClassName?: string;
+  sheetMotion?: Pick<HTMLMotionProps<'div'>, 'initial' | 'animate' | 'exit' | 'transition' |
+    'drag' | 'dragListener' | 'dragControls' | 'dragConstraints' | 'dragElastic' | 'dragMomentum' | 'onDragEnd'>;
 }
 
-export default function Modal({ children, labelId, onClose, className = '', backdropClassName = '' }: ModalProps) {
+export default function Modal({ children, labelId, onClose, className = '', backdropClassName = '', sheetMotion }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
+  const Sheet = sheetMotion ? motion.div : 'div';
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -54,7 +58,8 @@ export default function Modal({ children, labelId, onClose, className = '', back
     <div className={`modal-backdrop ${backdropClassName}`} onMouseDown={event => {
       if (event.target === event.currentTarget && onClose) onClose();
     }}>
-      <div
+      <Sheet
+        {...sheetMotion}
         ref={dialogRef}
         className={`modal-sheet ${className}`}
         role="dialog"
@@ -62,7 +67,7 @@ export default function Modal({ children, labelId, onClose, className = '', back
         aria-labelledby={labelId}
       >
         {children}
-      </div>
+      </Sheet>
     </div>
   );
 }

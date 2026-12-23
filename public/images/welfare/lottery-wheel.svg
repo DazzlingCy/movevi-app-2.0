@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <defs>
+    <linearGradient id="rim" x2=".34" y2="1">
+      <stop stop-color="#fff5bd"/>
+      <stop offset=".5" stop-color="#ffc04c"/>
+      <stop offset="1" stop-color="#ee8711"/>
+    </linearGradient>
+    <linearGradient id="red" x2="0" y2="1">
+      <stop stop-color="#ff7639"/>
+      <stop offset="1" stop-color="#cf3414"/>
+    </linearGradient>
+  </defs>
+  <circle cx="20" cy="21" r="18.5" fill="#aa4810"/>
+  <circle cx="20" cy="20" r="18" fill="url(#rim)" stroke="#ffe397"/>
+  <circle cx="20" cy="20" r="14.5" fill="#fff1b6" stroke="#b65b12"/>
+  <path d="M20 20 14.64 7.07a14 14 0 0 1 10.72 0L20 20l12.93-5.36a14 14 0 0 1 0 10.72L20 20l5.36 12.93a14 14 0 0 1-10.72 0L20 20 7.07 25.36a14 14 0 0 1 0-10.72Z" fill="url(#red)"/>
+  <circle cx="20" cy="20" r="16.4" stroke="#fffbd2" stroke-width="1.8" stroke-dasharray=".1 12.78" stroke-linecap="round"/>
+  <circle cx="20" cy="20" r="4.8" fill="#b8520f"/>
+  <circle cx="20" cy="19.6" r="3.7" fill="url(#rim)" stroke="#fff0ac"/>
+  <path d="M16 2.8a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1L20 11Z" fill="#d93618" stroke="#fff0b3" stroke-linejoin="round"/>
+</svg>

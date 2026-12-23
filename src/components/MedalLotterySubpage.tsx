@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode 
 import { Check, ChevronLeft, ChevronRight, Medal } from 'lucide-react';
 import { getRouteCover } from '../data/routeCovers';
 import { getJourneyCity } from '../journey/data';
-import { COIN_LOTTERY_NAME, COINS_PER_LANDMARK_MEDAL, MEDAL_LOTTERY_DRAW_COST, type LandmarkMedal } from '../journey/medalLottery';
+import { COIN_LOTTERY_NAME, COINS_PER_LANDMARK_MEDAL, MEDAL_LOTTERY_DRAW_COST, MEDAL_LOTTERY_PAYOUT_TEXT, type LandmarkMedal } from '../journey/medalLottery';
 import { resolveRecommendationCover } from '../lib/localImages';
 import CityImage from './CityImage';
 import Modal from './journey/Modal';
@@ -174,12 +174,13 @@ export default function MedalLotterySubpage({
               </div>
             </div>
             <div className={styles.drawCost}>
+              <strong className={styles.payoutRange}>{MEDAL_LOTTERY_PAYOUT_TEXT}</strong>
               <span>每次消耗 <strong>{drawCost}</strong> 金币</span>
               {!enoughCoins && remainingPool > 0 && <button type="button" onClick={onGetCoins}>去兑换金币 <ChevronRight size={14} aria-hidden="true" /></button>}
             </div>
             <section className={styles.pool}>
               <h2>今日奖池</h2>
-              <div><span>剩 <strong>{remainingPool}</strong></span><span>总 <strong>{totalPool}</strong></span></div>
+              <div><span>剩 <strong>{remainingPool.toLocaleString('zh-CN')}</strong></span><span>总 <strong>{totalPool.toLocaleString('zh-CN')}</strong></span></div>
               <progress aria-label="剩余红包份数" value={remainingPool} max={totalPool} />
             </section>
             <div className={styles.stats}>

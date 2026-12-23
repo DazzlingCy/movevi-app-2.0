@@ -19,7 +19,7 @@ export function runSceneryUrl(format: RunSceneryFormat, retryId?: string): strin
 
 export function createRunSceneryVideo(): HTMLVideoElement {
   const video = document.createElement('video');
-  video.preload = 'auto';
+  video.preload = 'none';
   video.defaultMuted = true;
   video.muted = true;
   video.playsInline = true;

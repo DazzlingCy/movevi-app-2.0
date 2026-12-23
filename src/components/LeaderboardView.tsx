@@ -55,9 +55,11 @@ const equipmentTabs = [
   { id: 'walking-pad', label: '走步机', icon: Footprints, previewRank: 186 }
 ] as const;
 
+export const defaultLeaderboardRank = equipmentTabs[0].previewRank;
+
 export default function LeaderboardView({ onBack, currentLevel }: LeaderboardViewProps) {
   const [showRules, setShowRules] = useState(false);
-  const [category, setCategory] = useState<EquipmentCategory>('treadmill');
+  const [category, setCategory] = useState<EquipmentCategory>(equipmentTabs[0].id);
   const selectedEquipment = category === 'treadmill' ? equipmentTabs[0] : equipmentTabs[1];
   const ranking = [...leaderboardData[category]].sort((a, b) => b.level - a.level);
   const currentRank = selectedEquipment.previewRank;
@@ -66,7 +68,7 @@ export default function LeaderboardView({ onBack, currentLevel }: LeaderboardVie
   return (
     <main className={`leaderboard-page leaderboard-page--${category}`} id="main-content">
       <header className="leaderboard-header">
-        <button type="button" onClick={onBack} aria-label="返回世界页"><ChevronLeft /></button>
+        <button type="button" onClick={onBack} aria-label="返回环球等级"><ChevronLeft /></button>
         <div><h1>全球排行榜</h1></div>
         <button type="button" onClick={() => setShowRules(true)} aria-label="查看排行榜规则"><Info /><span>规则</span></button>
       </header>
@@ -95,7 +97,7 @@ export default function LeaderboardView({ onBack, currentLevel }: LeaderboardVie
               return (
                 <article className={`leaderboard-podium__item leaderboard-podium__item--${rank}`} key={user.id}>
                   {rank === 1 && <Trophy className="leaderboard-podium__trophy" aria-hidden="true" />}
-                  <div className="leaderboard-podium__avatar"><img src={user.avatar} alt="" /><b>{rank}</b></div>
+                  <div className="leaderboard-podium__avatar"><img src={user.avatar} alt="" decoding="async" /><b>{rank}</b></div>
                   <h3>{user.name}</h3>
                   <p><strong>LV.{user.level}</strong></p>
                   <i aria-hidden="true" />
@@ -109,7 +111,7 @@ export default function LeaderboardView({ onBack, currentLevel }: LeaderboardVie
             {ranking.slice(3).map((user, index) => (
               <motion.article key={user.id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: index * 0.035 }}>
                 <b>{String(index + 4).padStart(2, '0')}</b>
-                <img src={user.avatar} alt="" />
+                <img src={user.avatar} alt="" decoding="async" loading="lazy" />
                 <div><strong>{user.name}</strong></div>
                 <p><strong>LV.{user.level}</strong></p>
               </motion.article>

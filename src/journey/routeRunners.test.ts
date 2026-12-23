@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getRouteRunners } from '../data/routeRunners';
+import { getDemoRouteRunnerCount, getRouteRunners } from '../data/routeRunners';
+
+test('demo runner counts follow the route across reshuffles and detail views', () => {
+  const ids = ['forest-philadelphia', 'beach-miami', 'tokyo-route-1', 'tokyo-route-2'];
+  const counts = ids.map(getDemoRouteRunnerCount);
+  assert.deepEqual([...ids].reverse().map(getDemoRouteRunnerCount).reverse(), counts);
+  assert.notEqual(counts[2], counts[3]);
+  for (const count of counts) {
+    assert.ok(count >= 100 && count < 4000);
+    assert.equal(getRouteRunners(count).count, count);
+  }
+});
 
 test('route list and detail share the existing prototype participant fixture', () => {
   const runners = getRouteRunners();

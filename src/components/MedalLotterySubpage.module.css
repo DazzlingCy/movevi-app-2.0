@@ -296,6 +296,7 @@
   text-align: center;
 }
 .drawCost strong, .drawCost button { color: var(--gold); }
+.payoutRange { flex-basis: 100%; font-size: 15px; }
 .drawCost button {
   display: inline-flex;
   align-items: center;

@@ -1,4 +1,4 @@
-import { getJourneyCity, getJourneyRoute, hasPublishedCityRoutes, JOURNEY_CITIES, JOURNEY_SEQUENCE } from './data';
+import { getJourneyCity, getJourneyDestination, getJourneyRoute, hasPublishedCityRoutes, JOURNEY_CITIES, JOURNEY_SEQUENCE, WORLD_COUNTRY_COUNT } from './data';
 import { getCityRouteSequence } from './routeList';
 import type {
   CityJourneyStatus,
@@ -12,26 +12,13 @@ const routeIdsFor = (cityId: string, count: number) => {
   return city ? getCityRouteSequence(city).slice(0, count).map(route => route.id) : [];
 };
 
-const demoCompletedCityIds = ['beijing', 'shanghai', 'cairo', 'los-angeles', 'singapore'] as const;
+const demoCompletedCityIds = ['beijing', 'seoul', 'cairo', 'mexico-city', 'singapore'] as const;
 const PREVIEW_COMPLETED_ROUTE_COUNT = 8;
 
-const initialCompletedRoutes: Record<string, string[]> = {
-  beijing: routeIdsFor('beijing', 10),
-  shanghai: routeIdsFor('shanghai', 10),
-  cairo: routeIdsFor('cairo', 10),
-  'los-angeles': routeIdsFor('los-angeles', 10),
-  singapore: routeIdsFor('singapore', 10),
-  tokyo: routeIdsFor('tokyo', PREVIEW_COMPLETED_ROUTE_COUNT)
-};
-
-const initialRevealedRoutes: Record<string, string[]> = {
-  beijing: [...initialCompletedRoutes.beijing],
-  shanghai: [...initialCompletedRoutes.shanghai],
-  cairo: [...initialCompletedRoutes.cairo],
-  'los-angeles': [...initialCompletedRoutes['los-angeles']],
-  singapore: [...initialCompletedRoutes.singapore],
-  tokyo: [...initialCompletedRoutes.tokyo]
-};
+const initialCompletedRoutes: Record<string, string[]> = Object.fromEntries([
+  ...demoCompletedCityIds.map(id => [id, routeIdsFor(id, 10)]),
+  ['tokyo', routeIdsFor('tokyo', PREVIEW_COMPLETED_ROUTE_COUNT)]
+]);
 
 export const createDemoJourneyState = (): JourneyState => ({
   currentCityId: 'tokyo',
@@ -40,7 +27,7 @@ export const createDemoJourneyState = (): JourneyState => ({
     Object.entries(initialCompletedRoutes).map(([cityId, routeIds]) => [cityId, [...routeIds]])
   ),
   revealedRouteIdsByCity: Object.fromEntries(
-    Object.entries(initialRevealedRoutes).map(([cityId, routeIds]) => [cityId, [...routeIds]])
+    Object.entries(initialCompletedRoutes).map(([cityId, routeIds]) => [cityId, [...routeIds]])
   ),
   discoveredSpotKeys: Array.from({ length: 128 }, (_, index) => `demo-spot-${index + 1}`),
   pendingNextCityId: null,
@@ -48,12 +35,12 @@ export const createDemoJourneyState = (): JourneyState => ({
   lastRun: null
 });
 
-export const createPrototypeJourneyState = (cityId: string): JourneyState => {
-  const currentCityId = getJourneyCity(cityId)?.id ?? JOURNEY_SEQUENCE[0];
+export const createPrototypeJourneyState = (cityId: string, completedRouteIds?: string[]): JourneyState => {
+  const currentCityId = getJourneyDestination(cityId)?.id ?? JOURNEY_SEQUENCE[0];
   const completedCityIds = demoCompletedCityIds.filter(item => item !== currentCityId);
   const completedRouteIdsByCity: Record<string, string[]> = Object.fromEntries([
     ...completedCityIds.map(item => [item, routeIdsFor(item, 10)]),
-    [currentCityId, routeIdsFor(currentCityId, PREVIEW_COMPLETED_ROUTE_COUNT)]
+    [currentCityId, completedRouteIds ? [...completedRouteIds] : routeIdsFor(currentCityId, PREVIEW_COMPLETED_ROUTE_COUNT)]
   ]);
   const discoveredSpotKeys = Object.entries(completedRouteIdsByCity).flatMap(([completedCityId, routeIds]) =>
     routeIds.flatMap(routeId =>
@@ -77,6 +64,15 @@ export const createPrototypeJourneyState = (cityId: string): JourneyState => {
 
 export const getCompletedRouteIds = (state: JourneyState, cityId: string) =>
   state.completedRouteIdsByCity[cityId] ?? [];
+
+export function isJourneyCityComplete(state: JourneyState, cityId: string = state.currentCityId): boolean {
+  const city = getJourneyCity(cityId);
+  if (!city?.routes.length) return false;
+  // Older journeys can retain the completion stamp without individual route records.
+  if (state.completedCityIds.includes(cityId)) return true;
+  const completed = getCompletedRouteIds(state, cityId);
+  return completed.length >= city.routes.length && city.routes.every(route => completed.includes(route.id));
+}
 
 export const getRevealedRouteIds = (state: JourneyState, cityId: string) =>
   state.revealedRouteIdsByCity[cityId] ?? [];
@@ -103,20 +99,23 @@ export const getRouteStatus = (
 };
 
 export const getCandidateCityIds = (state: JourneyState, limit = 4): string[] => {
-  const startIndex = JOURNEY_SEQUENCE.indexOf(state.currentCityId as (typeof JOURNEY_SEQUENCE)[number]);
+  const startIndex = JOURNEY_SEQUENCE.indexOf(state.currentCityId);
   if (startIndex < 0) return [];
 
-  const completed = new Set(state.completedCityIds);
   const candidates: string[] = [];
   for (let offset = 1; offset < JOURNEY_SEQUENCE.length && candidates.length < limit; offset += 1) {
     const cityId = JOURNEY_SEQUENCE[(startIndex + offset) % JOURNEY_SEQUENCE.length];
-    if (cityId !== state.currentCityId && !completed.has(cityId) && hasPublishedCityRoutes(cityId)) candidates.push(cityId);
+    if (hasPublishedCityRoutes(cityId) && !isJourneyCityComplete(state, cityId)) candidates.push(cityId);
   }
   return candidates;
 };
 
+export function getNextCityIds(state: JourneyState): string[] {
+  return isJourneyCityComplete(state) ? getCandidateCityIds(state, JOURNEY_SEQUENCE.length) : [];
+}
+
 export const getHomeJourneyCityIds = (state: JourneyState): string[] => {
-  const currentIndex = JOURNEY_SEQUENCE.indexOf(state.currentCityId as (typeof JOURNEY_SEQUENCE)[number]);
+  const currentIndex = JOURNEY_SEQUENCE.indexOf(state.currentCityId);
   if (currentIndex < 0) return [...JOURNEY_SEQUENCE];
 
   const completed = new Set(state.completedCityIds);
@@ -132,8 +131,9 @@ export const getHomeJourneyCityIds = (state: JourneyState): string[] => {
 };
 
 export const getCityStatus = (state: JourneyState, cityId: string): CityJourneyStatus => {
-  if (state.completedCityIds.includes(cityId)) return 'completed';
+  if (isJourneyCityComplete(state, cityId)) return 'completed';
   if (cityId === state.currentCityId) return 'current';
+  if (isJourneyCityComplete(state)) return hasPublishedCityRoutes(cityId) ? 'candidate' : 'locked';
   if (getCandidateCityIds(state).includes(cityId)) return 'candidate';
   return 'locked';
 };
@@ -141,11 +141,10 @@ export const getCityStatus = (state: JourneyState, cityId: string): CityJourneyS
 const unique = (values: string[]) => [...new Set(values)];
 
 const completeCity = (state: JourneyState, cityId: string): JourneyState => {
-  const city = getJourneyCity(cityId);
-  if (!city || getCompletedRouteIds(state, cityId).length < city.routes.length) return state;
+  if (state.completedCityIds.includes(cityId) || !isJourneyCityComplete(state, cityId)) return state;
   return {
     ...state,
-    completedCityIds: unique([...state.completedCityIds, cityId]),
+    completedCityIds: [...state.completedCityIds, cityId],
     currentPage: cityId === state.currentCityId ? 'cityComplete' : state.currentPage
   };
 };
@@ -156,6 +155,7 @@ export const journeyReducer = (state: JourneyState, action: JourneyAction): Jour
       return createPrototypeJourneyState(action.cityId);
 
     case 'NAVIGATE':
+      if (action.page === 'cityComplete' && (state.currentPage === 'travel' || !isJourneyCityComplete(state))) return state;
       return { ...state, currentPage: action.page, pendingNextCityId: null };
 
     case 'REVEAL_ROUTE': {
@@ -206,7 +206,7 @@ export const journeyReducer = (state: JourneyState, action: JourneyAction): Jour
         currentPage: 'routeComplete'
       };
 
-      const completedState = action.cityId === state.currentCityId && completedRouteIds.length === 10
+      const completedState = action.cityId === state.currentCityId && isFirstCompletion
         ? completeCity(nextState, action.cityId) : nextState;
       return action.background ? { ...completedState, currentPage: state.currentPage } : completedState;
     }
@@ -215,14 +215,17 @@ export const journeyReducer = (state: JourneyState, action: JourneyAction): Jour
       return completeCity(state, action.cityId);
 
     case 'SELECT_NEXT_CITY': {
-      if (!getCandidateCityIds(state, JOURNEY_SEQUENCE.length).includes(action.cityId)) return state;
+      if (state.pendingNextCityId || state.currentPage === 'travel' || !getNextCityIds(state).includes(action.cityId)) return state;
       return { ...state, pendingNextCityId: action.cityId, currentPage: 'travel' };
     }
 
     case 'ARRIVE_NEXT_CITY': {
-      if (!state.pendingNextCityId) return state;
+      if (state.currentPage !== 'travel') return state;
+      if (!state.pendingNextCityId || !getNextCityIds(state).includes(state.pendingNextCityId)) {
+        return { ...state, pendingNextCityId: null, currentPage: 'home' };
+      }
       return {
-        ...state,
+        ...completeCity(state, state.currentCityId),
         currentCityId: state.pendingNextCityId,
         pendingNextCityId: null,
         currentPage: 'home',
@@ -247,7 +250,7 @@ export const getJourneyTotals = (state: JourneyState) => ({
   discoveredSpots: state.discoveredSpotKeys.length
 });
 
-export const COUNTRY_LEVEL_CAP = 195;
+export const COUNTRY_LEVEL_CAP = WORLD_COUNTRY_COUNT;
 
 export const getCountryLevelProgress = (state: JourneyState) => {
   const completedCountryNames = new Set(

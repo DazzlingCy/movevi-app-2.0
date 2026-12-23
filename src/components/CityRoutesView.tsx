@@ -147,7 +147,9 @@ export default function CityRoutesView({ city, cityCover, onBack, onRouteClick, 
     return (
       <CityRouteOverviewView
         city={city}
-        routeItems={routeItems}
+        routeItems={routes.map(({ data, category, isCompleted, isUnlocked }) => ({
+          ...data, category, isCompleted, isUnlocked,
+        }))}
         onBack={() => setShowOverview(false)}
       />
     );
@@ -174,11 +176,15 @@ export default function CityRoutesView({ city, cityCover, onBack, onRouteClick, 
           routeListPositions.delete(city.id);
           onBack();
         }} />
-        {isListPinned?<div ref={pinnedTabsRef} className={styles.pinnedCategories} role="group" aria-label="路线分类">{categoryButtons()}</div>:<svg className={styles.journeyIcon} viewBox="0 0 28 28" role="img" aria-label="城市旅程">
-          <rect x="3" y="11" width="5" height="15" rx="1" fill="currentColor" />
-          <rect x="11.5" y="3" width="5" height="23" rx="1" fill="currentColor" />
-          <rect x="20" y="16" width="5" height="10" rx="1" fill="currentColor" />
-        </svg>}
+        {isListPinned ? (
+          <div ref={pinnedTabsRef} className={styles.pinnedCategories} role="group" aria-label="路线分类">{categoryButtons()}</div>
+        ) : (
+          <svg className={styles.journeyIcon} viewBox="0 0 28 28" role="img" aria-label="城市旅程">
+            <rect x="3" y="11" width="5" height="15" rx="1" fill="currentColor" />
+            <rect x="11.5" y="3" width="5" height="23" rx="1" fill="currentColor" />
+            <rect x="20" y="16" width="5" height="10" rx="1" fill="currentColor" />
+          </svg>
+        )}
       </StickyHeroNav>
       <header className={styles.hero}>
         <CityImage src={city.image} optimizedSrc={cityCover} alt="" fallbackLabel={city.name} className={styles.heroImage} loading="eager" fetchPriority="high" />
@@ -188,8 +194,8 @@ export default function CityRoutesView({ city, cityCover, onBack, onRouteClick, 
           <h1>{city.name}</h1>
           <div className={styles.heroBottom}>
             <p>{routes.length} 条路线<span>·</span>{totalDistance.toFixed(1)} 公里</p>
-            <button type="button" onClick={() => {rememberPosition();setShowOverview(true);}} className={styles.overview}>
-              <Route size={16} />路线概览<ChevronRight size={16} />
+            <button type="button" onClick={() => { rememberPosition(); setShowOverview(true); }} className={styles.overview}>
+              <Route size={16} aria-hidden="true" />路线概览<ChevronRight size={16} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -202,7 +208,7 @@ export default function CityRoutesView({ city, cityCover, onBack, onRouteClick, 
           <h2 id={`route-group-title-${city.id}-${group.category}`}>{group.category}</h2><p>{group.routes.length} 条路线</p>
         </div>
         <div className={styles.routeRows}>
-        {group.routes.map(({ routeId, data, isCompleted, isUnlocked }) => {
+        {group.routes.map(({ routeId, data, isCompleted, isUnlocked }, index) => {
           const bundledCover = getRouteCover(city.name, routeId)?.src;
           const cover = routeItems?.[routeId - 1]?.coverImage || bundledCover;
           const numSpots = data.spots.split(/—|→/).filter(spot => spot.trim()).length;
@@ -221,7 +227,8 @@ export default function CityRoutesView({ city, cityCover, onBack, onRouteClick, 
               onClick={() => {rememberPosition();onRouteClick(routeId);}}
             >
               <span className={styles.thumbnail}>
-                <CityImage src={cover} optimizedSrc={cover === bundledCover ? resolveRecommendationCover(cover, 'list') : undefined} alt="" fallbackLabel={data.spots.split(/—|→/)[0].trim()} className={styles.routeImage} />
+                <CityImage src={cover} optimizedSrc={cover === bundledCover ? resolveRecommendationCover(cover, 'list') : undefined} alt="" fallbackLabel={data.spots.split(/—|→/)[0].trim()} className={styles.routeImage}
+                  loading={group === routeGroups[0] && index < 3 ? 'eager' : 'lazy'} />
                 <span className={styles.routeStatus}>
                   {isCompleted ? <Check size={11} /> : isUnlocked ? <LockOpen size={11} /> : <Lock size={11} />}{statusLabel}
                 </span>
@@ -367,7 +374,7 @@ export default function CityRoutesView({ city, cityCover, onBack, onRouteClick, 
                       onClick={handleCloseLitModal}
                       className="mt-10 px-8 py-3.5 bg-cyan-500 hover:bg-cyan-400 text-slate-900 font-bold rounded-xl transition-all shadow-[0_0_20px_rgba(34,211,238,0.3)] active:scale-95"
                     >
-                      继续探索世界
+                      继续跑遍世界
                     </motion.button>
                   )}
                 </AnimatePresence>

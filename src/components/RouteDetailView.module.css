@@ -15,6 +15,14 @@
   color: var(--detail-ink);
   background: var(--detail-bg);
 }
+.page[data-journey] { --detail-accent:#bfbaff; }
+.page[data-journey] .spots { background:#b4b6ff0a; border-color:#b4b6ff24; }
+.page[data-journey] .startButton:not(:disabled) {
+  background:linear-gradient(115deg,#d5d1ff,#b2acff);
+  color:#171630;
+  border-color:#ffffff26;
+}
+.page[data-journey] .startButton:not(:disabled):active { filter:brightness(.93); }
 .page button, .page textarea { font: inherit; }
 .page button { cursor: pointer; }
 .page button:focus-visible, .page textarea:focus-visible { outline: 2px solid var(--detail-accent); outline-offset: 3px; }
@@ -23,9 +31,21 @@
 .hero { padding-top: calc(56px + max(16px, env(safe-area-inset-top, 0px))); position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: clamp(270px, 38svh, 340px); background: #1c2833; }
 .heroImage, .heroShade { position: absolute; inset: 0; width: 100%; height: 100%; }
 .heroImage { object-fit: cover; object-position: center 40%; z-index: -2; }
-.heroShade { z-index: -1; background: linear-gradient(180deg, #08101838 0%, #08101805 26%, #0b0d128c 62%, var(--detail-bg) 100%); }
+.heroShade { z-index: -1; background: linear-gradient(180deg, transparent 26%, #0b0d128c 62%, var(--detail-bg) 100%); }
 .back { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; margin: 0; border: 1px solid #ffffff29; border-radius: 50%; color: white; background: #0b0d1299; }
 .heroContent { margin-top: auto; padding: 38px 24px 32px; }
+.workoutTarget {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 10px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #09251eef;
+  color: #a1f3d7;
+  font-size: 13px;
+  font-weight: 650;
+}
 .heroContent h1 { margin: 0 0 14px; max-width: 24ch; font-size: clamp(25px, 6.4vw, 30px); font-weight: 700; line-height: 1.35; letter-spacing: -.025em; overflow-wrap: anywhere; text-wrap: balance; text-shadow: 0 2px 14px #0005; }
 .content { position: relative; margin-top: -4px; padding: 0 20px 28px; }
 .summary { overflow: hidden; border: 1px solid var(--detail-border); border-radius: var(--detail-radius); background: var(--detail-surface); }
@@ -64,7 +84,7 @@
 .startButton { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 56px; border: 1px solid #74d8b633; border-radius: 16px; background: #74d8b6; color: #09281f; font-size: 16px !important; font-weight: 700 !important; }
 .actions button { transition: background .18s ease, transform .18s ease; }
 .startButton:disabled { background: #252a33; border-color: #ffffff1c; color: #a6afbf; cursor: not-allowed; }
-.startButton[data-unselected-city='true'] { background:#252a33; border-color:#ffffff1c; color:#d2d8e4; }
+.startButton[data-unselected-city='true'] { background:#b4b6ff; border-color:#ffffff26; color:#17152d; }
 .page .cityUnlockBackdrop { align-items:center; justify-content:center; padding:24px; }
 .page .cityUnlockSheet { width:100%; max-width:336px; max-height:100%; padding:0; border:1px solid #ffffff16; border-radius:24px; background:#171b24; text-align:left; color:var(--detail-ink); box-shadow:0 20px 60px #0005; }
 .page .cityUnlockSheet::before { display:none; }
@@ -80,11 +100,11 @@
 .currentJourneyInfo > div:not(.currentJourneyProgress) { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
 .currentJourneyInfo strong { min-width:0; color:#eff2f9; font-size:20px; line-height:25px; font-weight:600; overflow-wrap:anywhere; }
 .currentJourneyInfo > div > span { flex-shrink:0; color:#c9bfff; font-size:15px; font-variant-numeric:tabular-nums; }
-.currentJourneyInfo small { color:#9ca7bb; font-size:10px; line-height:15px; font-weight:400; }
+.currentJourneyInfo small { color:#b5bed1; font-size:12px; line-height:16px; font-weight:400; }
 .currentJourneyInfo > div > span small { margin-left:2px; }
 .currentJourneyProgress { height:4px; overflow:hidden; border-radius:4px; background:#ffffff12; }
 .currentJourneyProgress i { display:block; height:100%; border-radius:inherit; background:#aaa3ff; }
-.cityUnlockContinue { width:100%; min-height:48px; border:0; border-radius:13px; background:#aaa3ff; color:#17152d; font-size:15px; font-weight:600; }
+.cityUnlockContinue { width:100%; min-height:48px; border:0; border-radius:13px; background:#b4b6ff; color:#17152d; font-size:15px; font-weight:600; }
 .cityUnlockContinue:active { background:#c7c0ff; }
 .cityUnlockBrowse { width:100%; min-height:44px; margin-top:6px; border:0; border-radius:10px; background:transparent; color:#b9c1d0; font-size:13px; }
 .cityUnlockBrowse:active { background:#ffffff08; }
@@ -113,7 +133,7 @@
 .commentSubmit button:disabled { opacity: .4; cursor: default; }
 @media (hover: hover) {
   .startButton:not(:disabled):not([data-unselected-city='true']):hover { background: #91e5c8; }
-  .startButton[data-unselected-city='true']:hover { background:#303744; }
+  .startButton[data-unselected-city='true']:hover { background:#c7caff; }
   .commentButton:hover, .back:hover { background: #2b3340; }
 }
 @media (max-width: 360px) {

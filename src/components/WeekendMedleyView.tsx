@@ -1767,7 +1767,7 @@ export default function WeekendMedleyView({
       {/* Scrollable View Containment */}
       <div className="flex-1 overflow-y-auto pb-36 hide-scrollbar flex flex-col">
         
-        <StickyHeroNav>
+        <StickyHeroNav transparent>
           <button
             onClick={onBack}
             className="w-10 h-10 flex items-center justify-center rounded-full bg-black/40 hover:bg-black/60 border border-white/10 backdrop-blur-md transition-colors"
@@ -1801,6 +1801,8 @@ export default function WeekendMedleyView({
           <img
             src="https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=1200&q=80"
             alt="historical_backdrop"
+            decoding="async"
+            fetchPriority="high"
             className="absolute inset-0 w-full h-[52vh] object-cover opacity-60 z-0"
             onError={(e) => {
               e.currentTarget.onerror = null;
@@ -1808,7 +1810,6 @@ export default function WeekendMedleyView({
             }}
           />
           {/* Subtle vignette gradients to guarantee premium contrast and melt back into the page background */}
-          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#03060a] to-transparent z-10 pointer-events-none" />
           <div className="absolute inset-0 bg-gradient-to-r from-black/55 to-black/20 z-10 pointer-events-none" />
           <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#03060a] via-[#03060a]/80 to-transparent z-10 pointer-events-none" />
 
@@ -1924,6 +1925,8 @@ export default function WeekendMedleyView({
                       <img 
                         src={item.image} 
                         alt={item.cityName} 
+                        decoding="async"
+                        loading="lazy"
                         className="w-12 h-12 object-cover rounded-lg shrink-0" 
                         referrerPolicy="no-referrer"
                         onError={(e) => {

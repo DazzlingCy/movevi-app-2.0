@@ -69,7 +69,7 @@
 .routeHeading {
   display: flex; align-items: center; justify-content: center; gap: 10px;
   min-width: 0; margin: 0; padding-inline: 4px; color: #fff;
-  font-size: clamp(14px, 3.5vmin, 18px); font-weight: 750; white-space: nowrap; text-shadow: 0 1px 8px #02060b;
+  font-size: clamp(14px, 3.5vmin, 18px); font-weight: 750; white-space: nowrap; text-shadow: 0 1px 3px #02060b, 0 1px 8px #02060bc9;
 }
 .routeCategory {
   flex: none; padding: 3px 8px; border-radius: 999px; background: #a4ebd3; color: #10372d;
@@ -94,7 +94,6 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, #02060bab, transparent 25%),
     linear-gradient(0deg, #02060b94, transparent 26%),
     linear-gradient(90deg, #02060b99, transparent 42%);
   pointer-events: none;
@@ -149,6 +148,7 @@
 }
 
 .metrics dt small { font-size: 10px; }
+.workoutTarget { margin-left: 12px; color: #a1f3d7; white-space: nowrap; }
 
 .metrics dd {
   margin: 2px 0 0;

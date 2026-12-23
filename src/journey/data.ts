@@ -1,4 +1,5 @@
 import type { JourneyCity, JourneyRoute } from './types';
+import { ADDITIONAL_CITIES } from './additionalCities';
 
 type CitySeed = Omit<JourneyCity, 'routes' | 'countryName' | 'countryCode'> & { landmarks: string[] };
 
@@ -98,32 +99,45 @@ const makeRoutes = (city: CitySeed): JourneyRoute[] => city.landmarks.map((landm
   };
 });
 
-export const JOURNEY_CITIES: JourneyCity[] = citySeeds.map(({ landmarks: _landmarks, ...city }) => ({
+const originalCities: JourneyCity[] = citySeeds.map(({ landmarks: _landmarks, ...city }) => ({
   ...city,
   countryName: CITY_COUNTRY_NAMES[city.id],
   countryCode: CITY_COUNTRY_CODES[city.id],
   routes: makeRoutes({ ...city, landmarks: _landmarks })
 }));
 
-export const JOURNEY_SEQUENCE = [
-  'beijing', 'shanghai', 'tokyo', 'paris', 'new-york', 'london', 'rome', 'berlin',
+// Keep existing route links and saved workouts readable outside the country catalogue.
+export const JOURNEY_ROUTE_LIBRARY = [
+  ...originalCities,
+  ...ADDITIONAL_CITIES.map(({ landmarks, categories, ...city }) => ({
+    ...city, routes: makeRoutes({ ...city, landmarks })
+  }))
+];
+export const JOURNEY_SEQUENCE: readonly string[] = [
+  'beijing', 'tokyo', 'paris', 'new-york', 'london', 'rome', 'berlin',
   'moscow', 'dubai', 'cairo', 'mumbai', 'bangkok', 'singapore', 'sydney',
-  'los-angeles', 'toronto', 'rio', 'hangzhou', 'xian'
-] as const;
+  'rio', ...ADDITIONAL_CITIES.map(city => city.id), 'toronto'
+];
+const libraryById = new Map(JOURNEY_ROUTE_LIBRARY.map(city => [city.id, city]));
+export const JOURNEY_CITIES: JourneyCity[] = JOURNEY_SEQUENCE.map(id => libraryById.get(id)!);
+export const WORLD_COUNTRY_COUNT = 195;
+export const CITY_BY_ID = new Map(JOURNEY_CITIES.map(city => [city.id, city]));
+const destinationsByCountry = new Map(JOURNEY_CITIES.map(city => [city.countryCode, city]));
+
+export function getJourneyDestination(cityId: string) {
+  const city = libraryById.get(cityId);
+  return city && destinationsByCountry.get(city.countryCode);
+}
 
 export const CITY_ROUTE_RELEASE_SCHEDULE: Readonly<Record<string, string>> = {
-  toronto: '2026年12月',
-  hangzhou: '2027年1月',
-  xian: '2027年3月'
+  toronto: '2026年12月'
 };
 
-export const hasPublishedCityRoutes = (cityId: string) => !(cityId in CITY_ROUTE_RELEASE_SCHEDULE);
+const legacyReleases: Readonly<Record<string, string>> = { hangzhou: '2027年1月', xian: '2027年3月' };
+export const getCityRouteReleaseDate = (cityId: string) => CITY_ROUTE_RELEASE_SCHEDULE[cityId] ?? legacyReleases[cityId];
+export const hasPublishedCityRoutes = (cityId: string) => libraryById.has(cityId) && !getCityRouteReleaseDate(cityId);
 
-export const getCityRouteReleaseDate = (cityId: string) => CITY_ROUTE_RELEASE_SCHEDULE[cityId];
-
-export const CITY_BY_ID = new Map(JOURNEY_CITIES.map(city => [city.id, city]));
-
-export const getJourneyCity = (cityId: string) => CITY_BY_ID.get(cityId);
+export const getJourneyCity = (cityId: string) => libraryById.get(cityId);
 
 export const getJourneyRoute = (cityId: string, routeId: string) =>
-  CITY_BY_ID.get(cityId)?.routes.find(route => route.id === routeId);
+  getJourneyCity(cityId)?.routes.find(route => route.id === routeId);

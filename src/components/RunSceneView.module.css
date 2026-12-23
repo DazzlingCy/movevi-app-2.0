@@ -19,9 +19,9 @@
     color-mix(in srgb, var(--drawer-theme) 49%, #101520),
     color-mix(in srgb, var(--drawer-theme) 27%, #101520));
 }
-.header { padding: max(20px, env(safe-area-inset-top)) 16px 18px; }
+.header { padding: max(20px, env(safe-area-inset-top)) 16px 14px; }
 .header h1 { margin: 0; font-size: 25px; font-weight: 700; line-height: 1.2; }
-.scroll { overflow: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 0 16px max(18px, env(safe-area-inset-bottom)); scrollbar-width: none; }
+.scroll { container-type: size; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 4px 16px; scrollbar-width: none; }
 .scroll::-webkit-scrollbar { display: none; }
 
 .cityMode {
@@ -55,9 +55,10 @@
   display: flex;
   align-items: flex-end;
   width: 100%;
-  min-height: 106px;
-  max-height: 156px;
-  aspect-ratio: 2;
+  min-height: 84px;
+  /* Leave room for the city button and spaces between scenes. */
+  max-height: clamp(84px, calc((100cqh - 100px) / 3), 190px);
+  aspect-ratio: 1.65;
   overflow: hidden;
   padding: 12px;
   border: 1px solid rgb(255 255 255 / 22%);

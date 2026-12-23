@@ -56,7 +56,7 @@ export interface JourneyState {
 
 export type JourneyAction =
   | { type: 'START_JOURNEY'; cityId: string }
-  | { type: 'NAVIGATE'; page: 'home' | 'map' }
+  | { type: 'NAVIGATE'; page: 'home' | 'map' | 'cityComplete' }
   | { type: 'REVEAL_ROUTE'; cityId: string; routeId: string }
   | { type: 'COMPLETE_ROUTE'; cityId: string; routeId: string; result: RunResult; background?: boolean }
   | { type: 'COMPLETE_CITY'; cityId: string }

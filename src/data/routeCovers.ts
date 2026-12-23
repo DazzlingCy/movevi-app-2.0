@@ -1,3 +1,6 @@
+import { ADDITIONAL_CITIES } from '../journey/additionalCities';
+import { CITY_PHOTOS } from './additionalPhotos';
+
 /**
  * Route landmark covers in journey order. Wikimedia Commons, checked 2026-10-21.
  * Retain attribution when replacing images. Backend coverImage overrides these defaults.
@@ -1652,7 +1655,8 @@ export const ROUTE_COVERS: Record<string, readonly RouteCover[]> = {
       "license": "CC BY-SA 3.0",
       "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
     }
-  ]
+  ],
+  ...Object.fromEntries(ADDITIONAL_CITIES.map(city => [city.name, CITY_PHOTOS[city.id]]))
 };
 
 export function getRouteCover(cityName: string, routeOrder: number): RouteCover | undefined {

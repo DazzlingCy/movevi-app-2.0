@@ -1,8 +1,8 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import {
-  BookOpen, Building2, Castle, Check, ChevronLeft, Church, Clapperboard, Clock3, Columns3,
+  BookOpen, Building2, Castle, Check, ChevronLeft, ChevronRight, Church, Clapperboard, Clock3, Columns3,
   Drama, Factory, Flag, Globe2, Hotel, Landmark, MapPin, Mountain, Palmtree, Pyramid,
-  RadioTower, Route, Snowflake, Sparkles, Telescope, TowerControl, TrainFront, Trees, Waves, X,
+  RadioTower, Route, Snowflake, Sparkles, Telescope, TowerControl, TrainFront, Trees, Trophy, Waves, X,
   type LucideIcon
 } from 'lucide-react';
 import { getJourneyCity } from '../journey/data';
@@ -11,6 +11,8 @@ import type { JourneyCity, JourneyState } from '../journey/types';
 
 interface JourneyLevelViewProps {
   state: JourneyState;
+  rank: number;
+  onLeaderboard: () => void;
   onBack: () => void;
 }
 
@@ -37,7 +39,7 @@ const cityRecordIcons: Record<string, LucideIcon> = {
   toronto: Telescope
 };
 
-export default function JourneyLevelView({ state, onBack }: JourneyLevelViewProps) {
+export default function JourneyLevelView({ state, rank, onLeaderboard, onBack }: JourneyLevelViewProps) {
   const [rulesOpen, setRulesOpen] = useState(false);
   const level = getCountryLevelProgress(state);
   const completedCities = state.completedCityIds
@@ -94,6 +96,12 @@ export default function JourneyLevelView({ state, onBack }: JourneyLevelViewProp
             <span>{isMaxLevel ? '已达到最高等级' : <>距离 <b>LV.{nextLevel}</b> 还差 <strong>1</strong> 个国家或地区</>}</span>
             <small>{level.completedCountries}/{level.maxLevel}</small>
           </footer>
+          <button type="button" className="level-record-ranking" onClick={onLeaderboard}>
+            <Trophy aria-hidden="true" />
+            全球排行榜
+            <span>第 <strong>{rank}</strong> 名</span>
+            <ChevronRight aria-hidden="true" />
+          </button>
         </section>
 
         <section className="level-record-cities" aria-labelledby="completed-city-records-title">

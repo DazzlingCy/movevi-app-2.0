@@ -1,0 +1,239 @@
+.map {
+  --map-overlap: 56px;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: radial-gradient(ellipse 85% 52% at 52% 48%, #2776a245, transparent);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.viewport {
+  position: absolute;
+  /* Extend the artwork behind the city heading without moving the map's center. */
+  inset: 0 0 calc(-1 * var(--map-overlap));
+  padding-bottom: var(--map-overlap);
+  container-type: size;
+  display: flex;
+  overflow: auto;
+  touch-action: none;
+  overflow-anchor: none;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  mask-image:
+    linear-gradient(to bottom, transparent, #0009 4%, #000 11%,
+      #000 calc(100% - 112px), #000e calc(100% - 80px),
+      #0009 calc(100% - 56px), #0005 calc(100% - 28px), transparent),
+    linear-gradient(to right, transparent, #000b 2%, #000 6%, #000 94%, #000b 98%, transparent);
+  mask-composite: intersect;
+  cursor: grab;
+}
+.viewport::-webkit-scrollbar { display: none; }
+.viewport:active { cursor: grabbing; }
+.atlas {
+  --meridian-fade: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
+  position: relative;
+  flex: none;
+  margin: auto;
+  container-type: inline-size;
+  contain: layout paint;
+}
+.atlas > svg {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mask-image: var(--meridian-fade);
+}
+.highlight {
+  fill: #c2bcff;
+  fill-opacity: .34;
+  stroke: #f2efff;
+  stroke-width: 1.1;
+  stroke-opacity: .88;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .highlight { animation: focusRegion .18s ease-out; }
+}
+@keyframes focusRegion {
+  from { opacity: 0; }
+}
+/* Land cover, hillshade and ocean depth from Natural Earth 1:50m.
+   Keep the full 2:1 raster scale, clipping its Antarctic rows at the atlas edge. */
+.terrain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url('/globe/world-relief.webp') top center / 100% auto no-repeat;
+  opacity: .065;
+  mask-image: linear-gradient(transparent, #000 10%, #000 81%, transparent 97%), var(--meridian-fade);
+  mask-composite: intersect;
+}
+.atlas [data-region] { pointer-events: fill; cursor: pointer; }
+.atlas path { vector-effect: non-scaling-stroke; }
+.error {
+  position: absolute;
+  top: 11%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  white-space: nowrap;
+  padding-inline: 14px;
+  border: 1px solid #ffffff30;
+  border-radius: 24px;
+  background: #0a192ef2;
+  color: #e3edf9;
+  font-size: 13px;
+  touch-action: manipulation;
+}
+.error span { display: inline-flex; align-items: center; gap: 4px; color: #cac5ff; font-weight: 600; }
+.error:active { background: #233755; }
+@media (max-height: 700px) {
+  /* Leave the selected city's centered label accessible on short phones. */
+  .error { left: var(--side); transform: none; gap: 6px; padding-inline: 8px; font-size: 12px; }
+  .error svg { display: none; }
+}
+.point {
+  position: absolute;
+  width: clamp(3px, var(--hit), 7px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 1px solid #142544;
+  border-radius: 50%;
+  background: #e4ebff;
+  pointer-events: none;
+}
+.point[data-minor] {
+  width: clamp(3px, var(--hit), min(5px, .68cqw));
+  background: #d3e6f7;
+}
+/* Keep dense groups legible without reducing the buttons' hit targets. */
+@container (width < 750px) {
+  .point[data-minor]:not([data-selected], [data-completed], [data-locked]) {
+    opacity: .76;
+    border-color: #10283bc9;
+  }
+}
+.point[data-locked] {
+  background: #dcf7ff;
+  border-color: #143953;
+  box-shadow: 0 0 0 1px #b1efff40;
+}
+.point[data-completed] {
+  z-index: 1;
+  width: clamp(8px, 1.4cqw, 10px);
+  rotate: 45deg;
+  border-radius: 2px;
+  border-color: #075346;
+  background: linear-gradient(135deg, #cbffef, #4affbf);
+  box-shadow: 0 0 0 1px #cbfff599, 0 0 7px #36ffc7a8;
+}
+.point[data-selected] {
+  z-index: 2;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 4px #a993ff69, 0 0 0 8px #aa93ff30, 0 0 14px 3px #786bffd1;
+}
+.point[data-selected]:not([data-completed]) { width: 10px; height: 10px; background: #9682ff; }
+.point[data-selected][data-completed] {
+  width: 12px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 3px #a993ff80, 0 0 14px 3px #9080ffab;
+}
+.point[data-clipped] { opacity: 0; }
+@container (max-width: 550px) {
+  .point[data-selected][data-completed] { width: 10px; border-width: 1.5px; }
+}
+.marker {
+  --distance: 16px;
+  --direction: -1;
+  --tip: 100%;
+  position: absolute;
+  z-index: 1;
+  translate: -50% -50%;
+  width: clamp(12px, var(--hit), 44px);
+  height: clamp(12px, var(--hit), 44px);
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  overflow: visible;
+  color: #f4f7ff;
+  font-size: clamp(11px, 3.05vw, 12px);
+  line-height: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #071a2c, 0 0 4px #06172d;
+}
+.marker span {
+  position: absolute;
+  left: calc(50% + var(--shift, 0px));
+  top: 50%;
+  display: block;
+  width: max-content;
+  padding: 1px 5px;
+  border-radius: 5px;
+  transform: translate(-50%, calc(-50% + var(--distance) * var(--direction)));
+  transition: opacity .14s, color .2s, background-color .2s;
+}
+.marker[aria-pressed="false"] span {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2.5px #09213ac7;
+}
+.marker span:is([data-clipped], [data-overlap]) { opacity: 0; pointer-events: none; }
+.marker[data-completed][aria-pressed="false"] span { color: #a1ffdd; background: #092f42ab; }
+.marker[data-locked][aria-pressed="false"] span { color: #e2f5ff; }
+.marker span[data-below] { --direction: 1; --tip: 0%; }
+.marker:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.marker:active { color: #bfbaff; }
+.marker[aria-pressed="true"] { --distance: 26px; z-index: 3; }
+@media (prefers-reduced-motion: no-preference) {
+  .point[data-selected] { animation: locate .28s ease-out; }
+}
+@keyframes locate {
+  from { opacity: .3; scale: .6; }
+  65% { scale: 1.12; }
+}
+.marker[aria-pressed="true"] span {
+  min-width: 44px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: linear-gradient(#eae7ff, #c8c0ff);
+  color: #1c1740;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 16px;
+  text-shadow: none;
+  box-shadow: inset 0 1px #ffffffb0, 0 3px 10px #080e325c;
+}
+.marker[aria-pressed="true"] span::before {
+  content: "";
+  position: absolute;
+  top: var(--tip);
+  left: clamp(7px, calc(50% - var(--shift, 0px)), 100% - 7px);
+  width: 7px;
+  height: 7px;
+  border-radius: 1.5px;
+  background: linear-gradient(to bottom, #eae7ff, #c8c0ff) 50% var(--tip) / 100% 26px;
+  translate: -50% -50%;
+  rotate: 45deg;
+  z-index: -1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marker span { transition: none; }
+}
+@media (max-height: 700px) {
+  .marker[aria-pressed="true"] { --distance: 22px; }
+  .marker[aria-pressed="true"] span { padding-block: 3px; }
+}
+@media (max-height: 510px) {
+  .marker { font-size: 10px; }
+}
+@media (hover:hover) {
+  .marker[aria-pressed="false"]:hover { color: #b4fff2; }
+}

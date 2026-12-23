@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { Activity, Gauge, Minus, Plus, X } from 'lucide-react';
-import { RUN_SPEED_LIMITS, type RunSpeed } from '../journey/runSpeed';
+import { RUN_SPEED_LIMITS, WALK_INITIAL_KMH, type RunSpeed } from '../journey/runSpeed';
 import Modal from './journey/Modal';
 import styles from './RunSpeedPicker.module.css';
 
@@ -8,6 +8,7 @@ interface StartProps {
   onClose: () => void;
   onConfirm: (speed: RunSpeed) => void;
   smartSpeedDescription?: string;
+  walking?: boolean;
 }
 
 const quickSpeeds = [1, 2, 3, 4, 5, 6];
@@ -31,33 +32,35 @@ function SpeedDialog({ title, drawer = false, onClose, children }: {
   );
 }
 
-export default function RunSpeedPicker({ onClose, onConfirm, smartSpeedDescription = '按路线节奏自动调速' }: StartProps) {
-  const [mode, setMode] = useState<RunSpeed['mode']>('custom');
+export default function RunSpeedPicker({ onClose, onConfirm, walking = false, smartSpeedDescription = '按路线节奏自动调速' }: StartProps) {
+  const [mode, setMode] = useState<RunSpeed['mode']>('smart');
 
   return (
-    <SpeedDialog title="选择跑步速度" onClose={onClose}>
+    <SpeedDialog title={walking ? '选择步行速度' : '选择跑步速度'} onClose={onClose}>
       <form onSubmit={event => {
         event.preventDefault();
-        onConfirm(mode === 'smart' ? { mode } : { mode, kmh: RUN_SPEED_LIMITS.initial });
+        if (mode === 'smart') onConfirm(walking ? { mode, profile: 'walk' } : { mode });
+        else onConfirm({ mode, kmh: walking ? WALK_INITIAL_KMH : RUN_SPEED_LIMITS.initial });
       }}>
         <div className={styles.options} role="group" aria-label="速度方式">
-          <button type="button" aria-pressed={mode === 'custom'} onClick={() => setMode('custom')}>
-            <span className={styles.optionIcon} aria-hidden="true"><Gauge size={20} /></span>
-            <span><strong>自定义速度</strong><small>跑步中手动调速</small></span>
-          </button>
           <button type="button" aria-pressed={mode === 'smart'} onClick={() => setMode('smart')}>
             <span className={styles.optionIcon} aria-hidden="true"><Activity size={20} /></span>
-            <span><strong>智能变速</strong><small>{smartSpeedDescription}</small></span>
+            <span><strong>智能变速</strong><small>{walking ? '轻松起步，逐渐加快再放缓' : smartSpeedDescription}</small></span>
+          </button>
+          <button type="button" aria-pressed={mode === 'custom'} onClick={() => setMode('custom')}>
+            <span className={styles.optionIcon} aria-hidden="true"><Gauge size={20} /></span>
+            <span><strong>自定义速度</strong><small>{walking ? '步行' : '跑步'}中手动调速</small></span>
           </button>
         </div>
-        <button type="submit" className={styles.confirm}>确认开跑</button>
+        <button type="submit" className={styles.confirm}>{walking ? '确认步行' : '确认开跑'}</button>
       </form>
     </SpeedDialog>
   );
 }
 
-export function RunSpeedDrawer({ currentKmh, onClose, onSpeedChange }: {
+export function RunSpeedDrawer({ currentKmh, onClose, onSpeedChange, walking = false }: {
   currentKmh: number;
+  walking?: boolean;
   onClose: () => void;
   onSpeedChange: (kmh: number) => void;
 }) {
@@ -77,7 +80,7 @@ export function RunSpeedDrawer({ currentKmh, onClose, onSpeedChange }: {
   };
 
   return (
-    <SpeedDialog title="调整跑步速度" drawer onClose={() => { commitSpeed(); onClose(); }}>
+    <SpeedDialog title={walking ? '调整步行速度' : '调整跑步速度'} drawer onClose={() => { commitSpeed(); onClose(); }}>
       <div className={styles.stepper}>
         <button type="button" aria-label="减速" disabled={currentKmh <= min} onClick={() => stepSpeed(-.1)}>
           <Minus size={22} aria-hidden="true" />

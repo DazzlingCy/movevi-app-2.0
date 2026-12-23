@@ -131,62 +131,71 @@
 .sectionLink:active { color: var(--lottery-ink); }
 
 .eventBanner {
-  --banner-bottom: #ff9904;
   padding: clamp(10px, 3.5cqi, 22px);
   border-radius: clamp(12px, 3.3cqi, 19px);
-  background: linear-gradient(165deg, #ff6500 8%, var(--banner-bottom) 95%);
+  background: linear-gradient(165deg, #de4600, #f76a00 55%, #ff9904);
   color: #fff;
 }
-.eventTitle {
+.payoutRange {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 7px;
-  margin: 0;
-  font-size: clamp(20px, 5.9cqi, 32px);
-  font-weight: 900;
-  line-height: 1.15;
-  letter-spacing: -.035em;
-  text-shadow: 0 1px #b64400;
-}
-.eventTitle > span {
-  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-  text-decoration: underline #ffe147 2px;
-  text-underline-offset: 5px;
+  justify-content: center;
+  gap: 9px;
+  margin: 0;
+  font-size: clamp(15px, 4.7cqi, 24px);
+  font-weight: 800;
+  line-height: 1.4;
+  text-shadow: 0 1px 2px #9e2e0066;
 }
-.eventTitle svg { flex: none; color: #ffe147; }
+.payoutRange::before, .payoutRange::after {
+  content: '';
+  flex: 1;
+  max-width: 36px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #ffe59e);
+}
+.payoutRange::after { transform: scaleX(-1); }
 .eventRates {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 3px 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 10px 0 0;
-  padding: 6px 9px;
-  border-radius: 8px;
-  background: #fff0d8;
-  color: #713000;
-  font-size: clamp(11px, 3.1cqi, 15px);
+  padding: clamp(9px, 2.5cqi, 14px) 0;
+  border-radius: 10px;
+  background: linear-gradient(#fffaf1, #fff0d8);
+  color: #803912;
+  font-size: clamp(12px, 3.2cqi, 16px);
   font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
 }
-.eventRates span { white-space: nowrap; }
-.eventRates strong { font-variant-numeric: tabular-nums; }
+.eventRates > div + div { border-left: 1px solid #f5d5ae; }
+.eventRates dt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.eventRates svg { color: #cf5b09; }
+.eventRates dd { margin: 3px 0 0; }
+.eventRates strong {
+  color: #b43e00;
+  font-size: 1.6em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
 .eventMetrics {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
   gap: 2px 6px;
-  margin-top: 7px;
-  font-size: clamp(12px, 3.6cqi, 18px);
-  font-weight: 650;
+  margin-top: 10px;
+  font-size: clamp(12px, 3.2cqi, 16px);
+  font-weight: 600;
   text-shadow: 0 1px #b64400;
 }
-.eventMetrics strong { font-size: 1.28em; font-variant-numeric: tabular-nums; }
-.coinBalance { font-size: .86em; }
-.coinBalance strong { font-size: 1em; }
+.eventMetrics strong { font-size: 1.1em; font-variant-numeric: tabular-nums; }
 
 .schedule {
   display: grid;
@@ -270,34 +279,57 @@
 }
 .stepBody {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(70px, 21cqi, 104px);
+  grid-template-columns: minmax(0, 1fr) clamp(64px, 18cqi, 90px);
   align-items: center;
   gap: clamp(5px, 2cqi, 12px);
-  padding: 3px clamp(4px, 2cqi, 12px) 3px clamp(6px, 2.8cqi, 15px);
+  padding: 8px clamp(6px, 2.4cqi, 12px) 8px clamp(6px, 2.8cqi, 15px);
   border: 1px solid var(--lottery-line);
   border-radius: clamp(10px, 3cqi, 17px);
   background: #fffaf3;
 }
-.stepBody p { margin: 0; font-size: clamp(11px, 3.15cqi, 17px); font-weight: 650; line-height: 1.35; }
-.primary {
+.stepBody p { margin: 0; font-size: clamp(11px, 3.15cqi, 17px); font-weight: 650; line-height: 1.35; text-wrap: balance; }
+.primary, .secondary {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
   justify-content: center;
   padding: 5px clamp(7px, 2.5cqi, 16px);
-  border: 1px solid #ffbd63;
   border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.primary {
+  border: 1px solid #ffbd63;
   background: linear-gradient(#ff9c25, #ed5200);
   box-shadow: inset 0 1px #ffde98, 0 2px 5px #a448001f;
   color: #fff;
   font-size: clamp(12px, 3.6cqi, 19px);
   font-weight: 750;
   text-shadow: 0 1px #ad4200;
-  white-space: nowrap;
-  cursor: pointer;
+}
+.stepBody button {
+  position: relative;
+  min-height: 34px;
+  padding: 4px 6px;
+}
+/* Keep a 44px touch target around the smaller pill. */
+.stepBody button::after { content: ''; position: absolute; inset: -6px -1px; }
+.stepBody .primary {
+  background: linear-gradient(#ff7919, #e34400);
+  border-color: #f4680b;
+  box-shadow: inset 0 1px #ffb96a, 0 2px 5px #df530030;
+  font-size: clamp(12px, 3.25cqi, 16px);
+  font-weight: 800;
 }
 .primary:active { background: #c44700; }
-.stepBody .primary { font-size: clamp(11px, 3.2cqi, 17px); }
+.secondary {
+  border: 1px solid #f2c497;
+  background: #fff7eb;
+  color: #9a480e;
+  font-size: clamp(11px, 2.95cqi, 15px);
+  font-weight: 600;
+}
+.secondary:active { background: #ffe6c8; }
 
 .ruleCards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(20px, .53fr) minmax(0, 1fr); align-items: start; gap: 4px; margin: 0; padding: 0; list-style: none; text-align: center; }
 .ruleArt {
@@ -468,9 +500,25 @@
 .rules h3 { margin: 0 0 4px; font-size: 15px; font-weight: 800; }
 .rules > section > p { margin: 0; font-size: 14px; line-height: 1.65; }
 .rules > section > p + p { margin-top: 5px; }
-.odds { display: grid; gap: 6px; margin: 0 0 16px; font-size: 14px; }
-.odds > div { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #f3dec4; }
-.odds dd { margin: 0; font-weight: 750; font-variant-numeric: tabular-nums; }
+.oddsDialog:global(.modal-sheet) {
+  width: min(100%, 410px);
+  padding: 18px clamp(12px, 4cqi, 20px);
+}
+.odds {
+  width: 100%;
+  margin-bottom: 16px;
+  border-collapse: collapse;
+  font-size: clamp(11px, 3.55cqi, 14px);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+.odds :is(th, td) { padding: 9px 0; text-align: right; }
+.odds th:first-child { text-align: left; }
+.odds thead { color: #8b5d3d; }
+.odds tbody tr { border-top: 1px solid #f3dec4; }
+.odds tbody th { font-weight: 550; }
+.odds tfoot { border-top: 1px solid #e5b37a; color: #a33d0d; font-weight: 750; }
 .result { text-align: center; }
 .result > svg { margin: 0 auto 8px; color: #c75b07; }
 .result > strong { display: block; margin: 7px 0 16px; color: #c75b07; font-size: 40px; }

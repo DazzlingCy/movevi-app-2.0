@@ -1,0 +1,5 @@
+MOVEVI athlete motion loops
+
+The stretch, treadmill run and uphill run use illustrated pose frames generated
+from the approved MOVEVI character concept. The frames preserve the original
+character styling and are aligned and interpolated for transparent WebP playback.

@@ -1,13 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { exerciseDay } from './dailyExercise';
-import { cashBalance, coinBalance, coinDayProgress, getAvailableMedals, getExchangedMedals, getMedalDraws, getMedalLotteryDayStock, importMileageGrants, readCoinLedger, recordCashExchange, recordCashWithdrawal, recordCityRelayReward, recordMedalDraw, recordMedalExchange, recordStarterClaim, recordTeamRouteReward, settleCoinWorkout, type CoinEntry, type CoinLedger, type CoinTrack, type CoinWorkout, type MedalDrawEntry } from './coinRewards';
+import type { FirstCityRewardClaim } from './firstCityRewards';
+import { cashBalance, coinBalance, coinDayProgress, completeCommunityTask, getAvailableMedals, getCommunityTasks, getExchangedMedals, getMedalDraws, getMedalLotteryDayStock, importMileageGrants, readCoinLedger, recordCashExchange, recordCashWithdrawal, recordCityRelayReward, recordCommunityReward, recordFirstCityReward, recordMedalDraw, recordMedalExchange, recordStarterClaim, recordTeamRouteReward, settleCoinWorkout, type CoinEntry, type CoinLedger, type CoinTrack, type CoinWorkout, type CommunityAction, type MedalDrawEntry } from './coinRewards';
 import type { MileageGrant } from './mileageTeams';
 import type { CityRelayAttempt } from './cityRelay';
 import type { PuzzleTeam } from './puzzleTeam';
 import { MEDAL_LOTTERY_DRAW_COST, PREVIEW_AVAILABLE_MEDALS, PREVIEW_EXCHANGED_MEDALS } from './medalLottery';
 
 declare const __APP_VERSION__: string;
-const isActivityClaim = (entry: CoinEntry) => entry.kind === 'team-route-reward' || entry.kind === 'city-relay-reward' || entry.kind === 'mileage-team-reward';
+type PreviewTask = { day: string; status: 'claimable' | 'claimed' };
+const isActivityEntry = (entry: CoinEntry) => entry.kind === 'team-route-reward' || entry.kind === 'city-relay-reward'
+  || entry.kind === 'mileage-team-reward' || entry.kind === 'community-reward' || entry.kind === 'community-task';
+
+function withPreviewActivityEntries(entries: CoinLedger, raw: string | null): CoinLedger {
+  return [...entries.filter(entry => !isActivityEntry(entry)), ...readCoinLedger(raw).filter(isActivityEntry)];
+}
 
 function createPreviewLedger(): CoinLedger {
   const exchange = recordMedalExchange([], PREVIEW_EXCHANGED_MEDALS, Date.now());
@@ -23,25 +30,22 @@ export function useCoinRewards(demo: boolean) {
   const publishedPreview = githubPages && /^\/movevi-app-2\.0(?:\/|$)/.test(pathname);
   const transientPreview = localPreview || hostedPreview;
   const isPreview = transientPreview || publishedPreview;
+  const replayCommunity = localPreview || hostname.endsWith('.github.io');
   const trackWorkouts = isPreview || demo;
   const canSimulateWithdrawal = isPreview || demo;
   const previewMedals = isPreview ? PREVIEW_AVAILABLE_MEDALS : [];
   const key = demo ? 'movevi-coins-demo-v1' : 'movevi-coins-v1';
-  const previewTeamKey = `${key}:preview-team-rewards`;
+  const activityKey = transientPreview ? `${key}:preview-team-rewards` : key;
   const wechatBindingKey = `${key}:wechat-preview-bound`;
   const readWechatBinding = () => {
     if (!canSimulateWithdrawal) return false;
     try { return localStorage.getItem(wechatBindingKey) === '1'; } catch { return false; }
   };
   const read = () => readCoinLedger(localStorage.getItem(key));
-  const withPreviewActivityClaims = (entries: CoinLedger): CoinLedger => [
-    ...entries.filter(entry => !isActivityClaim(entry)),
-    ...readCoinLedger(localStorage.getItem(previewTeamKey)).filter(isActivityClaim),
-  ];
   const [ledger, setLedger] = useState<CoinLedger>(() => {
     if (transientPreview) {
       const seed = createPreviewLedger();
-      try { return withPreviewActivityClaims(seed); } catch { return seed; }
+      try { return withPreviewActivityEntries(seed, localStorage.getItem(activityKey)); } catch { return seed; }
     }
     try { return read(); } catch { return []; }
   });
@@ -49,6 +53,7 @@ export function useCoinRewards(demo: boolean) {
   const [now, setNow] = useState(Date.now);
   const [wechatBound, setWechatBound] = useState(readWechatBinding);
   const [previewStarterClaims, setPreviewStarterClaims] = useState<Partial<Record<CoinTrack, string>>>({});
+  const [previewTasks, setPreviewTasks] = useState<Partial<Record<CommunityAction, PreviewTask>>>({});
 
   useEffect(() => {
     const refreshDay = () => setNow(Date.now());
@@ -56,8 +61,8 @@ export function useCoinRewards(demo: boolean) {
       if (canSimulateWithdrawal && (event.key === wechatBindingKey || event.key === null)) {
         setWechatBound(event.newValue === '1');
       }
-      if (transientPreview || event.key !== key) return;
-      latest.current = readCoinLedger(event.newValue);
+      if (event.key !== activityKey) return;
+      latest.current = transientPreview ? withPreviewActivityEntries(latest.current, event.newValue) : readCoinLedger(event.newValue);
       setLedger(latest.current);
       refreshDay();
     };
@@ -69,8 +74,13 @@ export function useCoinRewards(demo: boolean) {
       window.removeEventListener('focus', refreshDay);
       window.removeEventListener('storage', sync);
     };
-  }, [key, transientPreview, canSimulateWithdrawal, wechatBindingKey]);
+  }, [activityKey, transientPreview, canSimulateWithdrawal, wechatBindingKey]);
 
+  const publishLedger = (next: CoinLedger) => {
+    latest.current = next;
+    setLedger(next);
+    setNow(Date.now());
+  };
   const currentLedger = () => {
     if (transientPreview) return latest.current;
     try { return read(); } catch { return latest.current; }
@@ -82,40 +92,35 @@ export function useCoinRewards(demo: boolean) {
     if (!transientPreview) {
       try { localStorage.setItem(key, JSON.stringify(next)); } catch { return false; }
     }
-    latest.current = next;
-    setLedger(next);
-    setNow(Date.now());
+    publishLedger(next);
     return true;
   };
   const withLedgerLock = <T,>(mutate: () => T) => !transientPreview && navigator.locks
     ? navigator.locks.request(key, mutate) : mutate();
 
-  const claimActivityReward = async (apply: (ledger: CoinLedger) => CoinLedger) => {
-    if (!transientPreview) {
-      return withLedgerLock(() => {
-        let credited = 0;
-        const saved = update(previous => {
-          const next = apply(previous);
-          credited = coinBalance(next) - coinBalance(previous);
-          return next;
-        });
-        return saved ? credited : 0;
-      });
-    }
-    const claim = () => {
-      try {
-        const previous = withPreviewActivityClaims(latest.current);
-        const next = apply(previous);
-        if (next !== previous) localStorage.setItem(previewTeamKey, JSON.stringify(next.filter(isActivityClaim)));
-        latest.current = next;
-        setLedger(next);
-        return coinBalance(next) - coinBalance(previous);
-      } catch { return 0; }
+  const saveActivityChange = async (apply: (ledger: CoinLedger) => CoinLedger) => {
+    const save = () => {
+      const previous = transientPreview ? withPreviewActivityEntries(latest.current, localStorage.getItem(activityKey)) : read();
+      const next = apply(previous);
+      if (next === previous) return null;
+      localStorage.setItem(activityKey, JSON.stringify(transientPreview ? next.filter(isActivityEntry) : next));
+      publishLedger(next);
+      return coinBalance(next) - coinBalance(previous);
     };
-    return navigator.locks ? navigator.locks.request(previewTeamKey, claim) : claim();
+    return navigator.locks ? navigator.locks.request(activityKey, save) : save();
   };
+  const claimActivityReward = async (apply: (ledger: CoinLedger) => CoinLedger) =>
+    (await saveActivityChange(apply).catch(() => 0)) ?? 0;
 
   const day = exerciseDay(now);
+  // Replay the community UI on each preview load. Daily wallet receipts stay authoritative.
+  const communityTasks = getCommunityTasks(ledger, now);
+  if (replayCommunity) {
+    for (const action of Object.keys(communityTasks) as CommunityAction[]) {
+      const task = previewTasks[action];
+      communityTasks[action] = task?.day === day ? task.status : 'incomplete';
+    }
+  }
   const starterClaims = new Set(publishedPreview
     ? (['mileage', 'route'] as const).filter(track => previewStarterClaims[track] === day)
     : ledger.flatMap(entry => entry.kind === 'starter-claim' && exerciseDay(entry.at) === day ? [entry.track] : []));
@@ -135,6 +140,46 @@ export function useCoinRewards(demo: boolean) {
     canSimulateWithdrawal,
     wechatBound,
     today: coinDayProgress(ledger, now),
+    communityTasks,
+    async completeCommunity(action: CommunityAction) {
+      const at = Date.now();
+      const taskDay = exerciseDay(at);
+      if (replayCommunity && previewTasks[action]?.day === taskDay) return false;
+      const saved = await saveActivityChange(previous => completeCommunityTask(previous, action, at));
+      if (!replayCommunity) return saved !== null;
+      setNow(at);
+      setPreviewTasks(previous => ({ ...previous, [action]: { day: taskDay, status: 'claimable' } }));
+      return true;
+    },
+    async claimCommunity(action: CommunityAction) {
+      if (communityTasks[action] !== 'claimable') return null;
+      let alreadyClaimed = false;
+      const coins = await saveActivityChange(previous => {
+        const at = Date.now();
+        if (exerciseDay(at) !== day) return previous;
+        const next = recordCommunityReward(previous, action, at);
+        // Only replay a receipt that actually exists in today's locked wallet snapshot.
+        if (replayCommunity && next === previous) {
+          alreadyClaimed = getCommunityTasks(previous, at)[action] === 'claimed';
+        }
+        return next;
+      });
+      const at = Date.now();
+      setNow(at);
+      if (exerciseDay(at) !== day && coins === null) return null;
+      if (replayCommunity) {
+        if (coins === null && !alreadyClaimed) {
+          setPreviewTasks(previous => ({ ...previous, [action]: undefined }));
+          return null;
+        }
+        setPreviewTasks(previous => ({ ...previous, [action]: { day, status: 'claimed' } }));
+      }
+      return coins ?? 0;
+    },
+    firstCityClaims: ledger.filter(entry => entry.kind === 'first-city-reward'),
+    async creditFirstCity(claim: FirstCityRewardClaim) {
+      return withLedgerLock(() => update(previous => recordFirstCityReward(previous, claim)));
+    },
     starterClaims,
     replayStarterClaims: publishedPreview,
     availableMedals: getAvailableMedals(ledger, previewMedals),

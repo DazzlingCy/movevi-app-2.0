@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cashBalance, coinBalance, coinDayProgress, coinMileageCounter, coinWorkoutProgress, quoteCashExchange, readCoinLedger, recordCashExchange, recordCashWithdrawal, recordStarterClaim, settleCoinWorkout, type CoinLedger, type CoinWorkout } from './coinRewards';
+import { cashBalance, coinBalance, coinDayProgress, coinMileageCounter, coinWorkoutProgress, completeCommunityTask, getCommunityTasks, quoteCashExchange, readCoinLedger, recordCashExchange, recordCashWithdrawal, recordCommunityReward, recordStarterClaim, settleCoinWorkout, type CoinLedger, type CoinWorkout } from './coinRewards';
 
 const beforeMidnight = Date.parse('2026-11-11T15:59:59Z');
 const afterMidnight = beforeMidnight + 1000;
@@ -13,6 +13,69 @@ function record(ledger: CoinLedger, session: CoinWorkout) {
   assert.ok(entry);
   return [...ledger, entry];
 }
+
+test('community tasks pay only on manual claim, once per action per Beijing day across reloads', () => {
+  let ledger: CoinLedger = [];
+  const actions = [['like', 100], ['comment', 200], ['post', 1_000]] as const;
+  for (const [action, amount] of actions) {
+    const before = coinBalance(ledger);
+    assert.equal(getCommunityTasks(ledger, beforeMidnight)[action], 'incomplete');
+    assert.equal(recordCommunityReward(ledger, action, beforeMidnight), ledger);
+    ledger = completeCommunityTask(ledger, action, beforeMidnight - 10_000);
+    ledger = readCoinLedger(JSON.stringify(ledger));
+    assert.equal(getCommunityTasks(ledger, beforeMidnight)[action], 'claimable');
+    assert.equal(coinBalance(ledger), before);
+    assert.equal(completeCommunityTask(ledger, action, beforeMidnight), ledger);
+    assert.equal(recordCommunityReward(ledger, action, afterMidnight), ledger);
+
+    ledger = recordCommunityReward(ledger, action, beforeMidnight);
+    ledger = readCoinLedger(JSON.stringify(ledger));
+    assert.equal(getCommunityTasks(ledger, beforeMidnight)[action], 'claimed');
+    assert.equal(coinBalance(ledger), before + amount);
+    assert.equal(completeCommunityTask(ledger, action, beforeMidnight), ledger);
+    assert.equal(recordCommunityReward(ledger, action, beforeMidnight), ledger);
+  }
+  assert.deepEqual(getCommunityTasks(ledger, beforeMidnight), { post: 'claimed', like: 'claimed', comment: 'claimed' });
+  assert.deepEqual(getCommunityTasks(ledger, afterMidnight), { post: 'incomplete', like: 'incomplete', comment: 'incomplete' });
+  ledger = completeCommunityTask(ledger, 'post', afterMidnight);
+  ledger = completeCommunityTask(ledger, 'like', afterMidnight);
+  ledger = recordCommunityReward(ledger, 'post', afterMidnight);
+  assert.deepEqual(getCommunityTasks(ledger, afterMidnight), { post: 'claimed', like: 'claimable', comment: 'incomplete' });
+  assert.equal(coinBalance(ledger), 2_300);
+  assert.equal(cashBalance(ledger), 0);
+  assert.deepEqual(coinDayProgress(ledger, beforeMidnight), { meters: 0, routes: new Set(), earned: 0 });
+  assert.deepEqual(settleCoinWorkout(ledger, workout('1', 'route-a', 1000))?.reward, { mileage: 120, route: 120 });
+});
+
+test('previous post credits survive reload and the next day uses the new reward', () => {
+  const entry = { kind: 'community-reward', id: 'community-reward:2026-11-11:post', at: beforeMidnight, action: 'post', coins: 5_000 };
+  const restored = readCoinLedger(JSON.stringify([{ ...entry, coins: 4_000 }, entry]));
+  assert.deepEqual(restored, [entry]);
+  assert.equal(coinBalance(restored), 5_000);
+  assert.equal(getCommunityTasks(restored, beforeMidnight).post, 'claimed');
+  assert.equal(completeCommunityTask(restored, 'post', beforeMidnight), restored);
+  const next = completeCommunityTask(restored, 'post', afterMidnight);
+  assert.equal(coinBalance(recordCommunityReward(next, 'post', afterMidnight)), 6_000);
+});
+
+test('community ledger keeps legacy payouts and rejects malformed tasks and duplicate receipts', () => {
+  const ledger = completeCommunityTask([], 'comment', beforeMidnight);
+  const [task] = ledger;
+  assert.equal(completeCommunityTask(ledger, 'post', NaN), ledger);
+  assert.equal(recordCommunityReward(ledger, 'comment', NaN), ledger);
+  assert.equal(recordCommunityReward(ledger, 'comment', beforeMidnight - 1), ledger);
+  const entry = { kind: 'community-reward', id: 'community-reward:2026-11-11:comment', at: beforeMidnight, action: 'comment', coins: 200 };
+  const restored = readCoinLedger(JSON.stringify([
+    { ...task, coins: 200 }, { ...task, at: afterMidnight }, { ...task, action: 'post' },
+    { ...entry, at: afterMidnight }, { ...entry, coins: 5000 }, { ...entry, action: 'other' },
+    { ...entry, action: 'like', coins: 100 }, { ...entry, id: 'duplicate' }, entry, entry,
+  ]));
+  assert.deepEqual(restored, [entry]);
+  assert.equal(getCommunityTasks(restored, beforeMidnight).comment, 'claimed');
+  assert.equal(completeCommunityTask(restored, 'comment', beforeMidnight), restored);
+  assert.equal(recordCommunityReward(restored, 'comment', beforeMidnight), restored);
+  assert.equal(coinBalance(restored), 200);
+});
 
 test('both coin tracks stack and stop at the confirmed daily cap', () => {
   let ledger = record([], workout('1', 'route-a', 1000));

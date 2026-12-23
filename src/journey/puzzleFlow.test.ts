@@ -123,8 +123,8 @@ test('a new city unlocks its next route through activity completion without leav
 for (const entry of ['create', 'join'] as const) {
   for (const myContribution of [1, 2] as const) {
     test(`complete persisted flow: ${entry}, my ${myContribution} routes, rewards 2+1`, () => {
-      const routes = eligibleRoutes(entry === 'create' ? 'tokyo' : 'shanghai');
-      const otherCityRoute = eligibleRoutes(entry === 'create' ? 'shanghai' : 'tokyo')[0];
+      const routes = eligibleRoutes(entry === 'create' ? 'tokyo' : 'beijing');
+      const otherCityRoute = eligibleRoutes(entry === 'create' ? 'beijing' : 'tokyo')[0];
       assert.ok(routes.length >= 2, 'use real unlocked/completed catalogue routes');
       let state = emptyPuzzleState();
       let now = FRIDAY + 3600000;

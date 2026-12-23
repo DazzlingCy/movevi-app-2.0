@@ -74,7 +74,7 @@ export function RelayTrialRun({ route, onBack, onFinish }:{route:PuzzleRoute;onB
       <section className={styles.task} aria-label="当前路线">
         <header className={`${styles.taskHero} ${styles.trialHero}`}>
           <CityImage src={route.image} className={styles.taskPhoto} alt="" loading="eager"/>
-          <video ref={videoRef} className={styles.trialVideo} data-loaded={duration>0&&!failed} autoPlay muted playsInline
+          <video ref={videoRef} className={styles.trialVideo} data-loaded={duration>0&&!failed} preload="none" autoPlay muted playsInline
             aria-label="体验跑视频" onLoadedMetadata={event=>setDuration(Math.min(trialDurationSeconds,event.currentTarget.duration))}
             onTimeUpdate={event=>{
               const video=event.currentTarget;

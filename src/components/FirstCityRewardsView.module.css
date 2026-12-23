@@ -10,9 +10,8 @@
 .content::-webkit-scrollbar { display:none; }
 .intro { display:grid; grid-template-columns:minmax(0,1fr) 104px; align-items:center; padding:12px 16px 0; border:1px solid #c3b9ff26; border-radius:18px; background:#242134; }
 .intro h2 { margin:0; color:#f0ebff; font-size:17px; font-weight:550; line-height:1.45; letter-spacing:-.02em; }
-.rewardLine { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:4px; margin-top:4px; font-size:13px; }
-.intro h2 strong { color:#d0c6ff; font-size:36px; line-height:1.15; font-weight:650; font-variant-numeric:tabular-nums; }
-.intro h2 strong > span { margin-left:2px; font-size:16px; font-weight:500; }
+.intro h2 strong { display:block; margin-top:4px; color:#ffd0a2; font-size:32px; line-height:1.15; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.intro h2 strong > span { margin-left:5px; font-size:15px; font-weight:550; }
 .rewardArt { display:block; width:104px; height:92px; }
 .collected { grid-column:1 / -1; display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding:10px 0; border-top:1px solid #c3b9ff24; }
 .collected > span { color:#c3badb; font-size:12px; }
@@ -25,6 +24,7 @@
 .taskIcon { display:grid; place-items:center; flex-shrink:0; width:32px; height:32px; border-radius:9px; background:#b6abff0d; color:#bfb7ed; }
 .taskTop h3 { flex:1; min-width:0; margin:0; font-size:15px; font-weight:550; line-height:22px; }
 .amount { flex-shrink:0; color:#ffd0a2; font-size:21px; line-height:26px; font-weight:600; font-variant-numeric:tabular-nums; }
+.amount small, .resultAmount small { font-size:.64em; font-weight:550; }
 .description { margin:8px 0 12px; color:var(--rewards-muted); font-size:12px; line-height:19px; }
 .task:not(.cityTask) { display:grid; grid-template-columns:minmax(0,1fr) 112px; column-gap:8px; }
 .task:not(.cityTask) .taskTop { grid-column:1 / -1; }
@@ -65,9 +65,9 @@
 .close { position:absolute; top:8px; right:8px; display:grid; place-items:center; width:44px; height:44px; border:0; border-radius:50%; background:transparent; color:#abb5c6; }
 .resultIcon { display:grid; place-items:center; width:48px; height:48px; margin:0 auto 16px; border-radius:50%; color:#85ddbc; background:#85ddbc12; }
 .resultDialog h2 { margin:0; font-size:18px; line-height:26px; font-weight:550; }
-.resultAmount { display:block; margin:14px 0; color:#ffd0a2; font-size:38px; line-height:46px; font-weight:650; font-variant-numeric:tabular-nums; }
+.resultAmount { display:block; margin:14px 0; color:#ffd0a2; font-size:clamp(28px,9vw,36px); line-height:1.25; font-weight:700; font-variant-numeric:tabular-nums; }
 .resultDialog p { margin:0 0 24px; color:var(--rewards-muted); font-size:12px; }
 .confirm { width:100%; min-height:46px; border:0; border-radius:12px; background:var(--rewards-accent); color:#1b1732; font-size:14px !important; font-weight:550 !important; }
 @media (hover:hover) { .header > button:hover { background:#ffffff0d; } .taskAction:hover:not(:disabled), .confirm:hover { filter:brightness(1.08); } }
 @media (prefers-reduced-motion:reduce) { .page button { transition:none; } }
-@media(max-width:360px) { .content { padding:16px 16px 32px; } .intro { grid-template-columns:minmax(0,1fr) 88px; padding:12px 14px 0; } .intro h2 { font-size:16px; } .rewardLine { font-size:12px; } .intro h2 strong { font-size:34px; } .rewardArt { width:88px; height:84px; } .task { padding:14px; } .task:not(.cityTask) { grid-template-columns:minmax(0,1fr) 104px; } .taskTop h3 { font-size:14px; } .amount { font-size:18px; } .taskIcon { width:28px; height:28px; } .taskAction { min-width:104px; padding-right:8px; padding-left:8px; } .cityProgress { min-height:136px; } .cityCaption { gap:8px; padding-right:12px; padding-left:12px; } .cityCaption > strong { font-size:24px; } }
+@media(max-width:360px) { .content { padding:16px 16px 32px; } .intro { grid-template-columns:minmax(0,1fr) 88px; padding:12px 14px 0; } .intro h2 { font-size:16px; } .intro h2 strong { font-size:28px; } .rewardArt { width:88px; height:84px; } .task { padding:14px; } .task:not(.cityTask) { grid-template-columns:minmax(0,1fr) 104px; } .taskTop h3 { font-size:14px; } .amount { font-size:18px; } .taskIcon { width:28px; height:28px; } .taskAction { min-width:104px; padding-right:8px; padding-left:8px; } .cityProgress { min-height:136px; } .cityCaption { gap:8px; padding-right:12px; padding-left:12px; } .cityCaption > strong { font-size:24px; } }

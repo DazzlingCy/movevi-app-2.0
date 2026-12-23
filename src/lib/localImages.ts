@@ -10,7 +10,7 @@ export function resolveLocalImage(src: string | undefined, base = appBase): stri
 }
 
 type RouteCoverSize = 'feature' | 'thumbnail' | 'list';
-type CityCoverSize = 'cover' | 'grid';
+type CityCoverSize = 'fullscreen' | 'cover' | 'grid';
 
 function coverName(localPath: string) {
   return localPath.slice(localPath.lastIndexOf('/') + 1, localPath.lastIndexOf('.'));
@@ -18,15 +18,17 @@ function coverName(localPath: string) {
 
 /** Route variants are generated from the vendored route covers. */
 export function recommendationCoverPath(localPath: string, size: RouteCoverSize): string {
+  if (size === 'feature' && localPath.endsWith('.webp')) return localPath;
   return `images/recommendations/${size}/${coverName(localPath)}.webp`;
 }
 
-export function resolveRecommendationCover(src: string | undefined, size: RouteCoverSize): string | undefined {
+export function resolveRecommendationCover(src: string | undefined, size: RouteCoverSize, base = appBase): string | undefined {
   const localPath = src && LOCAL_IMAGE_MANIFEST[src];
-  return localPath ? `${appBase}${recommendationCoverPath(localPath, size)}` : src;
+  return localPath ? `${base}${recommendationCoverPath(localPath, size)}` : src;
 }
 
 export function cityCoverPath(localPath: string, size: CityCoverSize): string {
+  if (size !== 'grid' && localPath.endsWith('.webp')) return localPath;
   return `images/cities/${size}/${coverName(localPath)}.webp`;
 }
 

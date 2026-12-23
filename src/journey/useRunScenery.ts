@@ -11,7 +11,7 @@ type ScenerySession = {
   dispose: () => void;
 };
 
-export function useRunScenery(runActive: boolean) {
+export function useRunScenery(runActive: boolean, planned = false) {
   const hostRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const sessionRef = useRef<ScenerySession | null>(null);
@@ -41,6 +41,7 @@ export function useRunScenery(runActive: boolean) {
     let frameRequest: number | undefined;
     let presented = 0;
     let disposed = false;
+    let usingBackup = false;
     const onFrame = () => {
       if (disposed) return;
       presented++;
@@ -61,11 +62,17 @@ export function useRunScenery(runActive: boolean) {
       hasAdvanced: false,
       position,
       fallback: () => {
-        if (videoRef.current !== video || session.format !== 'hls') return false;
+        if (videoRef.current !== video || usingBackup) return false;
+        // A preview build may omit the full trail MP4. Reuse the local outdoor run
+        // only after exhausting the normal route sources, never retry it in a loop.
+        if (session.format === 'mp4') {
+          if (!planned) return false;
+          usingBackup = true;
+        }
         session.format = 'mp4';
         session.hasAdvanced = false;
         video.autoplay = false;
-        video.src = runSceneryUrl('mp4', retryId);
+        video.src = usingBackup ? import.meta.env.BASE_URL + 'video/run-scenes/incline-training.mp4' : runSceneryUrl('mp4', retryId);
         watch.current = startSceneryWatch(performance.now(), position());
         setStatus('loading');
         if (wantsPlayback.current) playVideo();
@@ -86,7 +93,7 @@ export function useRunScenery(runActive: boolean) {
     video.autoplay = session.format === 'hls';
     video.src = runSceneryUrl(session.format, retryId);
     setStatus('loading');
-  }, [playVideo]);
+  }, [playVideo, planned]);
 
   useLayoutEffect(() => {
     mountVideo();

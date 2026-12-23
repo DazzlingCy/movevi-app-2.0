@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import WorldGlobe from '../WorldGlobe';
 import type { CityData } from '../../data/cities';
 import { getJourneyCity, JOURNEY_CITIES } from '../../journey/data';
+import { mapRegionIds } from '../../journey/mapProjection';
 import { getCityStatus, getCompletedRouteIds } from '../../journey/state';
 import type { JourneyState } from '../../journey/types';
 
@@ -10,20 +11,13 @@ interface JourneyGlobeProps {
   onOpenCity: (cityId: string) => void;
 }
 
-const COUNTRY_HIGHLIGHT_REGIONS: Record<string, string[]> = {
-  '156': ['158']
-};
-
 export default function JourneyGlobe({ state, onOpenCity }: JourneyGlobeProps) {
   const highlightedCountryIds = useMemo(() => {
     const completedCountryIds = state.completedCityIds
       .map(cityId => getJourneyCity(cityId)?.countryCode)
       .filter((countryCode): countryCode is string => Boolean(countryCode));
 
-    return [...new Set(completedCountryIds.flatMap(countryCode => [
-      countryCode,
-      ...(COUNTRY_HIGHLIGHT_REGIONS[countryCode] ?? [])
-    ]))];
+    return [...new Set(completedCountryIds.flatMap(mapRegionIds))];
   }, [state.completedCityIds]);
 
   const cities = useMemo<CityData[]>(() => JOURNEY_CITIES.map(city => {
@@ -59,6 +53,7 @@ export default function JourneyGlobe({ state, onOpenCity }: JourneyGlobeProps) {
   return (
     <WorldGlobe
       cities={cities}
+      animateIn={false}
       appearance="night"
       focusCityId={state.currentCityId}
       focusAltitude={2.16}

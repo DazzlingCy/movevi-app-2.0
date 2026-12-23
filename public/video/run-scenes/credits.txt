@@ -1,0 +1,20 @@
+Silent H.264 banner loops.
+Each WebP poster is the first frame of the corresponding clip.
+
+desk-break.mp4
+Original home-office artwork from the desk-break scene selector.
+Animated with a camera-projected relief and skeletal rig in Three.js.
+Reproduction steps: scripts/desk_break_3d/README.md
+
+weekend-at-home.mp4
+Woman exercising in her living room, Mixkit
+https://mixkit.co/free-stock-video/woman-exercising-in-her-living-room-42898/
+
+incline-training.mp4
+The camera follows a young couple jogging through nature, Mixkit
+https://mixkit.co/free-stock-video/the-camera-follows-a-young-couple-jogging-through-nature-44361/
+Sporty man and woman jogging in nature, Mixkit
+https://mixkit.co/free-stock-video/sporty-man-and-woman-jogging-in-nature-44349/
+
+Both Mixkit edits use footage under the Mixkit Stock Video Free License.
+https://mixkit.co/license/#videoFree

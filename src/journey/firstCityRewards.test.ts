@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bindFirstCity, claimFirstCityReward, completeFirstCityRoute, emptyFirstCityRewards, FIRST_CITY_REWARDS, FIRST_CITY_TOTAL_CENTS, formatRewardCents, observeFirstCityRewards, readFirstCityRewards, restoreFirstCityJourney, type FirstCityTaskId } from './firstCityRewards';
+import { bindFirstCity, claimFirstCityReward, completeFirstCityRoute, emptyFirstCityRewards, FIRST_CITY_REWARDS, FIRST_CITY_TOTAL_COINS, formatRewardCoins, observeFirstCityRewards, readFirstCityRewards, restoreFirstCityJourney, type FirstCityTaskId } from './firstCityRewards';
+import { cashBalance, coinBalance, coinDayProgress, readCoinLedger, recordFirstCityReward, type CoinLedger } from './coinRewards';
 import { getJourneyCity } from './data';
 import { getCityRouteSequence } from './routeList';
 import { createDemoJourneyState, getRouteStatus } from './state';
@@ -24,12 +25,10 @@ test('newcomer preview keeps eight Tokyo routes without crediting seeded progres
   assert.equal(claimFirstCityReward(ran, 'firstCity').success, false);
 });
 
-test('three fixed rewards total exactly 500 cents', () => {
-  assert.deepEqual(FIRST_CITY_REWARDS, { activation:80, firstRoute:160, firstCity:260 });
-  assert.equal(FIRST_CITY_TOTAL_CENTS, 500);
-  assert.equal(formatRewardCents(80), '¥0.80');
-  assert.equal(formatRewardCents(160), '¥1.60');
-  assert.equal(formatRewardCents(260), '¥2.60');
+test('three newcomer rewards total 100,000 coins', () => {
+  assert.deepEqual(FIRST_CITY_REWARDS, { activation:16_000, firstRoute:32_000, firstCity:52_000 });
+  assert.equal(FIRST_CITY_TOTAL_COINS, 100_000);
+  assert.equal(formatRewardCoins(FIRST_CITY_TOTAL_COINS), '100,000 金币');
 });
 
 test('the prototype target is Tokyo at eight routes; other preset completed cities do not satisfy first-city task', () => {
@@ -52,24 +51,32 @@ test('eight and nine routes cannot claim the city reward; ten unique routes unlo
   assert.equal(state.completedRouteIds.length, 9);
   assert.equal(claimFirstCityReward(state, 'firstCity', now).success, false);
   state = observeFirstCityRewards(state, false, 'tokyo', routes);
-  assert.equal(claimFirstCityReward(state, 'firstCity', now).claim?.amountCents, 260);
+  assert.equal(claimFirstCityReward(state, 'firstCity', now).claim?.coins, 52_000);
   assert.strictEqual(observeFirstCityRewards(state, false, 'tokyo', routes), state);
 });
 
-test('each task pays only once, repeated callbacks and second cities cannot exceed five yuan', () => {
+test('each task credits the wallet once without changing cash or daily exercise rewards', () => {
+  let ledger: CoinLedger = [];
   let state = bindFirstCity(emptyFirstCityRewards(), 'tokyo', routes);
   state = observeFirstCityRewards(state, true, 'tokyo', routes);
   state = completeFirstCityRoute(state, 'tokyo', routes[0]);
   for (const id of ['activation','firstRoute','firstCity'] as const) {
     const result = claimFirstCityReward(state, id, now);
     assert.equal(result.success, true); state = result.state;
+    assert.ok(result.claim);
+    ledger = recordFirstCityReward(ledger, result.claim);
+    assert.strictEqual(recordFirstCityReward(ledger, { ...result.claim, at:now + 1 }), ledger);
     const duplicate = claimFirstCityReward(state, id, now + 1);
     assert.equal(duplicate.success, false); assert.strictEqual(duplicate.state, state);
   }
   assert.strictEqual(bindFirstCity(state, 'paris'), state);
   assert.strictEqual(observeFirstCityRewards(state, true, 'paris', getJourneyCity('paris')!.routes.map(r => r.id)), state);
   assert.equal(state.claims.length, 3);
-  assert.equal(state.claims.reduce((sum, record) => sum + record.amountCents, 0), 500);
+  assert.deepEqual(ledger, state.claims);
+  assert.deepEqual(readCoinLedger(JSON.stringify([...ledger, ...ledger])), ledger);
+  assert.equal(coinBalance(ledger), 100_000);
+  assert.equal(cashBalance(ledger), 0);
+  assert.equal(coinDayProgress(ledger, now).earned, 0);
   assert.equal(claimFirstCityReward(state, 'not-a-task' as FirstCityTaskId, now).success, false);
 });
 
@@ -104,13 +111,69 @@ test('a different first selected city stays bound and does not inherit its prese
   assert.strictEqual(bindFirstCity(saved, 'tokyo', routes), saved);
 });
 
+test('legacy first cities transfer valid progress in display order to the sole destination in each country', () => {
+  for (const [previous, current] of [
+    ['shanghai', 'beijing'], ['hangzhou', 'beijing'], ['xian', 'beijing'], ['los-angeles', 'new-york'],
+  ]) {
+    const oldRoutes = getCityRouteSequence(getJourneyCity(previous)!).map(route => route.id);
+    const newRoutes = getCityRouteSequence(getJourneyCity(current)!).map(route => route.id);
+    const completedRouteIds = [...oldRoutes.slice(0, 3), oldRoutes[1], oldRoutes[5], newRoutes[3], 'unknown'];
+    const legacy = { ...emptyFirstCityRewards(), firstCityId:previous, completedRouteIds };
+    const saved = readFirstCityRewards(JSON.stringify(legacy));
+    assert.equal(saved.firstCityId, current);
+    assert.deepEqual(saved.completedRouteIds, [...newRoutes.slice(0, 3), newRoutes[5]]);
+    assert.deepEqual(saved.achievedTaskIds, []);
+    assert.deepEqual(readFirstCityRewards(JSON.stringify(saved)), saved);
+    assert.deepEqual(bindFirstCity(emptyFirstCityRewards(), previous, completedRouteIds), saved);
+    const journey = restoreFirstCityJourney(legacy);
+    assert.deepEqual(journey, restoreFirstCityJourney(saved));
+    assert.equal(journey.currentCityId, current);
+    assert.ok(!journey.completedCityIds.includes(current));
+    assert.ok(!(previous in journey.completedRouteIdsByCity));
+    const spots = getJourneyCity(current)!.routes.filter(route => saved.completedRouteIds.includes(route.id))
+      .flatMap(route => route.landmarks.map(landmark => `${current}:${landmark}`));
+    assert.deepEqual(new Set(journey.discoveredSpotKeys.filter(key => key.startsWith(`${current}:`))), new Set(spots));
+    assert.deepEqual(journey.completedRouteIdsByCity[current], saved.completedRouteIds);
+    assert.deepEqual(journey.revealedRouteIdsByCity[current], saved.completedRouteIds);
+    assert.equal(getRouteStatus(journey, current, newRoutes[3]), 'discoverable');
+    assert.equal(getRouteStatus(journey, current, newRoutes[4]), 'locked');
+  }
+});
+
+test('a migrated first city keeps previous claims even when the old route list is missing', () => {
+  const firstRoute = claimFirstCityReward({ ...emptyFirstCityRewards(), achievedTaskIds:['firstRoute'] }, 'firstRoute', now).claim!;
+  const firstCity = { taskId:'firstCity', amountCents:260, claimedAt:new Date(now).toISOString() };
+  const saved = readFirstCityRewards(JSON.stringify({
+    ...emptyFirstCityRewards(), firstCityId:'shanghai', claims:[firstRoute, firstRoute, firstCity, firstCity],
+  }));
+  assert.equal(saved.firstCityId, 'beijing');
+  assert.equal(saved.claims.length, 2);
+  assert.deepEqual(saved.claims[0], firstRoute);
+  assert.deepEqual(readFirstCityRewards(JSON.stringify(saved)), saved);
+  assert.equal(claimFirstCityReward(saved, 'firstRoute', now + 1).success, false);
+  assert.equal(claimFirstCityReward(saved, 'firstCity', now + 1).success, false);
+  const restored = restoreFirstCityJourney(saved);
+  assert.equal(restored.completedCityIds.filter(id => id === 'beijing').length, 1);
+  assert.equal(restored.completedRouteIdsByCity.beijing.length, getJourneyCity('beijing')!.routes.length);
+});
+
 test('bad storage and tampered amounts cannot create extra rewards', () => {
   assert.deepEqual(readFirstCityRewards('broken'), emptyFirstCityRewards());
   const source = observeFirstCityRewards(bindFirstCity(emptyFirstCityRewards(), 'tokyo', routes), true, 'tokyo', routes);
-  const valid = { taskId:'activation', amountCents:80, claimedAt:new Date(now).toISOString() };
-  const saved = readFirstCityRewards(JSON.stringify({ ...source, completedRouteIds:[...routes, routes[0], 'bad'], claims:[valid, valid, {...valid, taskId:'firstRoute', amountCents:999}, {...valid,taskId:'missing'}, {...valid, taskId:'firstCity', amountCents:260, claimedAt:'invalid'}] }));
+  const valid = claimFirstCityReward(source, 'activation', now).claim!;
+  const invalid = [{...valid, coins:999}, {...valid, id:'another-id'}, {...valid,taskId:'missing'}, {...valid, at:'invalid'}];
+  const saved = readFirstCityRewards(JSON.stringify({ ...source, completedRouteIds:[...routes, routes[0], 'bad'], claims:[...invalid, valid, valid] }));
+  assert.deepEqual(readCoinLedger(JSON.stringify(invalid)), []);
   assert.deepEqual(saved.claims, [valid]);
   assert.equal(saved.completedRouteIds.length, 10);
+});
+
+test('old cash claims block a second claim but are not new wallet transactions', () => {
+  const old = { taskId:'activation', amountCents:80, claimedAt:new Date(now).toISOString() };
+  const saved = readFirstCityRewards(JSON.stringify({ ...emptyFirstCityRewards(), claims:[old, old] }));
+  assert.equal(saved.claims.length, 1);
+  assert.equal(claimFirstCityReward(saved, 'activation', now).success, false);
+  assert.deepEqual(readCoinLedger(JSON.stringify([old])), []);
 });
 
 test('only valid completed routes in the bound city satisfy the first-route task, including reruns', () => {

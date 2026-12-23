@@ -1,0 +1,141 @@
+{
+  "note": "Full-screen versions of the journey city photos. Portrait crops use the same focal points as the home page. Files are WebP derivatives with the licenses indicated below.",
+  "photos": [
+    {
+      "city": "hangzhou",
+      "file": "46b16f562b9199c99e43.webp",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/%E6%9D%AD%E5%B7%9E%E9%92%B1%E6%B1%9F%E6%96%B0%E5%9F%8E_4_%28cropped%29.jpg/1920px-%E6%9D%AD%E5%B7%9E%E9%92%B1%E6%B1%9F%E6%96%B0%E5%9F%8E_4_%28cropped%29.jpg",
+      "author": "EditQ",
+      "page": "https://commons.wikimedia.org/wiki/File:%E6%9D%AD%E5%B7%9E%E9%92%B1%E6%B1%9F%E6%96%B0%E5%9F%8E_4_%28cropped%29.jpg",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "city": "beijing",
+      "file": "e9053b3533a6e2a74cbf.webp",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Skyline_of_Beijing_CBD_with_B-5906_approaching_%2820211016171955%29_%281%29.jpg/3840px-Skyline_of_Beijing_CBD_with_B-5906_approaching_%2820211016171955%29_%281%29.jpg",
+      "author": "N509FZ",
+      "page": "https://commons.wikimedia.org/wiki/File:Skyline_of_Beijing_CBD_with_B-5906_approaching_%2820211016171955%29_%281%29.jpg",
+      "license": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "city": "shanghai",
+      "file": "029d8561a37f72c65d02.webp",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Huangpu_Park_20124-Shanghai_%2832208802494%29.jpg",
+      "author": "xiquinhosilva",
+      "page": "https://commons.wikimedia.org/wiki/File:Huangpu_Park_20124-Shanghai_%2832208802494%29.jpg",
+      "license": "https://creativecommons.org/licenses/by/2.0/"
+    },
+    {
+      "city": "xian",
+      "file": "7d493f888c252be878e0.webp",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/City_wall_of_Xi%27an_51550-Xian_%2827959363326%29.jpg/1920px-City_wall_of_Xi%27an_51550-Xian_%2827959363326%29.jpg",
+      "author": "xiquinhosilva",
+      "page": "https://commons.wikimedia.org/wiki/File:City_wall_of_Xi%27an_51550-Xian_%2827959363326%29.jpg",
+      "license": "https://creativecommons.org/licenses/by/2.0/"
+    },
+    {
+      "city": "tokyo",
+      "file": "65f540eb13d5aacc3156.webp",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Skyscrapers_of_Shinjuku_2009_January.jpg",
+      "author": "Morio",
+      "page": "https://commons.wikimedia.org/wiki/File:Skyscrapers_of_Shinjuku_2009_January.jpg",
+      "license": "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    {
+      "city": "paris",
+      "file": "13744b29be5ea42d68d3.webp",
+      "source": "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?fit=max&h=2400&q=92&fm=jpg",
+      "license": "https://unsplash.com/license"
+    },
+    {
+      "city": "london",
+      "file": "7b9e0b024d6a1e8756f6.webp",
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/London_Skyline_(125508655).jpeg/1920px-London_Skyline_(125508655).jpeg",
+      "author": "Ilya Grigorik",
+      "page": "https://commons.wikimedia.org/wiki/File:London_Skyline_%28125508655%29.jpeg",
+      "license": "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    {
+      "city": "new-york",
+      "file": "77e6fbc37a13554b961c.webp",
+      "source": "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?fit=max&h=2400&q=92&fm=jpg",
+      "license": "https://unsplash.com/license"
+    },
+    {
+      "city": "sydney",
+      "file": "cb597b3648be156040b9.webp",
+      "source": "https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?fit=max&h=2400&q=92&fm=jpg",
+      "license": "https://unsplash.com/license"
+    },
+    {
+      "city": "rio",
+      "file": "5a76f1d9098ded7eea5f.webp",
+      "source": "https://images.unsplash.com/photo-1483729558449-99ef09a8c325?fit=max&h=2400&q=92&fm=jpg",
+      "license": "https://unsplash.com/license"
+    },
+    {
+      "city": "cairo",
+      "file": "e96d74ed14009c583f1d.webp",
+      "source": "https://images.unsplash.com/photo-1539650116574-8efeb43e2750?fit=max&h=2400&q=92&fm=jpg",
+      "license": "https://unsplash.com/license"
+    },
+    {
+      "city": "bangkok",
+      "file": "f6f6949aab72f214119c.webp",
+      "source": "https://images.unsplash.com/photo-1508009603885-50cf7c579365?fit=max&h=2400&q=92&fm=jpg",
+      "license": "https://unsplash.com/license"
+    },
+    {
+      "city": "mumbai",
+      "file": "7cee1e3e39c2c30e6a45.webp",
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/Mumbai_03-2016_30_Gateway_of_India.jpg/1920px-Mumbai_03-2016_30_Gateway_of_India.jpg",
+      "author": "A.Savin, Wikipedia",
+      "page": "https://commons.wikimedia.org/wiki/File:Mumbai_03-2016_30_Gateway_of_India.jpg",
+      "license": "https://artlibre.org/licence/lal/en/"
+    },
+    {
+      "city": "singapore",
+      "file": "b6e226658e6050eb68a8.webp",
+      "source": "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?fit=max&h=2400&q=92&fm=jpg",
+      "license": "https://unsplash.com/license"
+    },
+    {
+      "city": "moscow",
+      "file": "e2c40c440bba9f7daf15.webp",
+      "source": "https://images.unsplash.com/photo-1513326738677-b964603b136d?fit=max&h=2400&q=92&fm=jpg",
+      "license": "https://unsplash.com/license"
+    },
+    {
+      "city": "los-angeles",
+      "file": "503c458112bd6c920c6b.webp",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Los_Angeles%2C_Winter_2016.jpg/3840px-Los_Angeles%2C_Winter_2016.jpg",
+      "author": "salewskia",
+      "page": "https://commons.wikimedia.org/wiki/File:Los_Angeles%2C_Winter_2016.jpg",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "city": "rome",
+      "file": "cb2ba9649a4e140003e1.webp",
+      "source": "https://images.unsplash.com/photo-1552832230-c0197dd311b5?fit=max&h=2400&q=92&fm=jpg",
+      "license": "https://unsplash.com/license"
+    },
+    {
+      "city": "dubai",
+      "file": "25324b2175bb8b1e942d.webp",
+      "source": "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?fit=max&h=2400&q=92&fm=jpg",
+      "license": "https://unsplash.com/license"
+    },
+    {
+      "city": "berlin",
+      "file": "9fce28468e1ecd3919f8.webp",
+      "source": "https://images.unsplash.com/photo-1560969184-10fe8719e047?fit=max&h=2400&q=92&fm=jpg",
+      "license": "https://unsplash.com/license"
+    },
+    {
+      "city": "toronto",
+      "file": "f7e83bac24cdea86b3e6.webp",
+      "source": "https://images.unsplash.com/photo-1517935706615-2717063c2225?fit=max&h=2400&q=92&fm=jpg",
+      "license": "https://unsplash.com/license"
+    }
+  ]
+}

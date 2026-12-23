@@ -7,6 +7,7 @@ import { cn } from '../lib/utils';
 
 interface WorldGlobeProps {
   cities: CityData[];
+  animateIn?: boolean;
   appearance?: 'default' | 'aurora' | 'night';
   focusCityId?: string;
   focusAltitude?: number;
@@ -240,6 +241,127 @@ function getCityIconSvg(city: CityData) {
   return icons[city.englishName] || '<circle cx="12" cy="12" r="7"/><path d="M12 5v14"/><path d="M5 12h14"/>';
 }
 
+// For large catalogues, project small markers in one pass instead of rendering
+// an individual CSS2D object with a blurred badge for every city.
+const BADGE_LIMIT = 20;
+const markerOrder = { 'in-progress': 0, lit: 1, unlit: 2, upcoming: 3 };
+const markerColor = { 'in-progress': '#fde68a', lit: '#99f6d2', unlit: '#bfdbfe', upcoming: '#cbd5e1' };
+
+function CityMarkers({ cities, globe, onCityClick }: {
+  cities: CityData[];
+  globe?: GlobeMethods;
+  onCityClick: (city: CityData) => void;
+}) {
+  const layer = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = layer.current;
+    if (!root) return;
+    if (globe) root.style.transform = getComputedStyle(globe.renderer().domElement).transform;
+    const camera = globe?.camera();
+    const controls = globe?.controls();
+    const radius = globe?.getGlobeRadius() ?? 0;
+    const projected = new THREE.Vector3();
+    const markers = cities.map((city, index) => {
+      const button = root.children[index] as HTMLButtonElement;
+      const label = button.lastElementChild as HTMLElement;
+      const coords = globe?.getCoords(city.lat, city.lng);
+      return {
+        button, label, city, x: 0, y: 0, distance: 0,
+        point: coords && new THREE.Vector3(coords.x, coords.y, coords.z),
+        halfWidth: label.offsetWidth / 2 + 3
+      };
+    });
+
+    let width = 0;
+    let height = 0;
+    let top = 0;
+    let bottom = 0;
+    const layout = () => {
+      camera?.updateMatrixWorld();
+      const boxes: { x: number; y: number; halfWidth: number; halfHeight: number }[] = [];
+      const overlaps = (x: number, y: number, w: number, h: number) =>
+        boxes.some(box => Math.abs(box.x - x) < box.halfWidth + w && Math.abs(box.y - y) < box.halfHeight + h);
+
+      const visible = markers.filter(marker => {
+        const { city, point, button } = marker;
+        if (camera && point) {
+          // The tangent plane at each marker separates the near and far hemispheres.
+          if (point.dot(camera.position) <= radius * radius) {
+            button.style.visibility = 'hidden';
+            return false;
+          }
+          projected.copy(point).project(camera);
+          marker.x = (1 + projected.x) * width / 2;
+          marker.y = (1 - projected.y) * height / 2;
+          marker.distance = projected.x ** 2 + projected.y ** 2;
+        } else {
+          marker.x = city.x * width / 100;
+          marker.y = city.y * height / 100;
+        }
+        return true;
+      });
+      // Within each status, rotating a city toward the centre reveals its name.
+      visible.sort((a, b) => markerOrder[a.city.status] - markerOrder[b.city.status] || a.distance - b.distance);
+      for (const { x, y, button, label, halfWidth } of visible) {
+        if (x < 10 || x > width - 10 || y < top + 5 || y > bottom - 5 || overlaps(x, y, 5, 5)) {
+          button.style.visibility = 'hidden';
+          continue;
+        }
+        button.style.visibility = 'visible';
+        button.style.transform = `translate3d(${x}px,${y}px,0)`;
+        boxes.push({ x, y, halfWidth: 6, halfHeight: 6 });
+        const dy = [-21, 21].find(offset => x > halfWidth + 8 && x < width - halfWidth - 8
+          && y + offset > top + 12 && y + offset < bottom - 12 && !overlaps(x, y + offset, halfWidth, 12));
+        label.style.visibility = dy ? '' : 'hidden';
+        if (dy) {
+          label.style.top = `${dy + 8}px`;
+          boxes.push({ x, y: y + dy, halfWidth, halfHeight: 12 });
+        }
+      }
+    };
+    const resize = () => {
+      width = root.clientWidth;
+      height = root.clientHeight;
+      const bounds = root.getBoundingClientRect();
+      const panel = root.parentElement!.getBoundingClientRect();
+      const title = root.closest('.world-hero')?.querySelector('.world-header__eyebrow');
+      // The canvas can be translated and scaled within a clipped panel.
+      const scale = height / (bounds.height || 1);
+      top = (Math.max(panel.top + (globe ? 0 : 44), title?.getBoundingClientRect().bottom ?? 0) - bounds.top) * scale;
+      bottom = (panel.bottom - bounds.top) * scale;
+      layout();
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(root);
+    resize();
+    controls?.addEventListener('change', layout);
+    return () => {
+      observer.disconnect();
+      controls?.removeEventListener('change', layout);
+    };
+  }, [cities, globe]);
+
+  return (
+    <div ref={layer} className="pointer-events-none invisible absolute inset-0 z-10">
+      {cities.map(city => {
+        const current = city.status === 'in-progress';
+        const lit = city.status === 'lit';
+        return (
+          <button key={city.id} type="button" aria-label={`查看${city.name}`} onClick={() => onCityClick(city)}
+            style={{ color: markerColor[city.status] }}
+            className="pointer-events-auto absolute -left-2 -top-2 grid size-4 cursor-pointer place-items-center rounded-full">
+            <span className={cn('rounded-full border border-black/60 bg-current',
+              current ? 'size-3 ring-4 ring-amber-300/30' : lit ? 'size-2.5 ring-2 ring-emerald-200/25' : 'size-1.5')} />
+            <span className={cn('city-name absolute left-1/2 -translate-1/2 whitespace-nowrap rounded-md px-1.5 text-[10px] font-bold leading-5',
+              current ? 'bg-amber-950/95' : lit ? 'bg-emerald-950/95' : 'bg-slate-950/80')}>{city.name}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function FlatMapFallback({ cities, appearance, onCityClick }: { cities: CityData[]; appearance: 'default' | 'aurora' | 'night'; onCityClick: (city: CityData) => void }) {
   const fallbackBackground = appearance === 'aurora' ? 'bg-[#061421]' : appearance === 'night' ? 'bg-[#020712]' : 'bg-[#071827]';
   const fallbackLand = appearance === 'aurora' ? '#48654e' : appearance === 'night' ? '#172c43' : '#02070c';
@@ -258,7 +380,7 @@ function FlatMapFallback({ cities, appearance, onCityClick }: { cities: CityData
           <path d="M915 516L1025 538L1102 605L1074 665L980 684L910 638Z" />
         </g>
       </svg>
-      {cities.map(city => {
+      {cities.length > BADGE_LIMIT ? <CityMarkers cities={cities} onCityClick={onCityClick} /> : cities.map(city => {
         const style = getPointStyle(city);
         return (
           <button
@@ -279,14 +401,15 @@ function FlatMapFallback({ cities, appearance, onCityClick }: { cities: CityData
           </button>
         );
       })}
-      <div className="absolute left-4 top-4 rounded-full border border-amber-200/20 bg-black/40 px-3 py-1 text-[10px] font-bold text-amber-100 backdrop-blur-md">
+      <div className={cn('absolute top-4 rounded-full border border-amber-200/20 bg-black/40 px-3 py-1 text-[10px] font-bold text-amber-100 backdrop-blur-md',
+        cities.length > BADGE_LIMIT ? 'right-4' : 'left-4')}>
         WebGL 不可用，已切换平面地图
       </div>
     </div>
   );
 }
 
-export default function WorldGlobe({ cities, appearance = 'default', focusCityId, focusAltitude = HOME_CAMERA_ALTITUDE, highlightedCountryIds = [], targetFlight, onCityClick, onFlightComplete }: WorldGlobeProps) {
+export default function WorldGlobe({ cities, animateIn = true, appearance = 'default', focusCityId, focusAltitude = HOME_CAMERA_ALTITUDE, highlightedCountryIds = [], targetFlight, onCityClick, onFlightComplete }: WorldGlobeProps) {
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
   const idleTimerRef = useRef<number | null>(null);
   const flightTimersRef = useRef<number[]>([]);
@@ -326,10 +449,11 @@ export default function WorldGlobe({ cities, appearance = 'default', focusCityId
     [cityPoints]
   );
 
-  const htmlElements = useMemo<GlobeHtmlElement[]>(
-    () => flightMarker ? [...cityPoints, flightMarker] : cityPoints,
-    [cityPoints, flightMarker]
-  );
+  const compactMarkers = cityPoints.length > BADGE_LIMIT;
+  const htmlElements = useMemo<GlobeHtmlElement[]>(() => {
+    const badges = compactMarkers ? [] : cityPoints;
+    return flightMarker ? [...badges, flightMarker] : badges;
+  }, [cityPoints, compactMarkers, flightMarker]);
 
   const flightKey = targetFlight ? `${targetFlight.fromCityId}->${targetFlight.toCityId}` : null;
 
@@ -483,7 +607,7 @@ export default function WorldGlobe({ cities, appearance = 'default', focusCityId
       controls.dampingFactor = 0.08;
       controls.rotateSpeed = 0.52;
       controls.zoomSpeed = 0.72;
-      controls.minDistance = 190;
+      controls.minDistance = compactMarkers ? 135 : 190;
       controls.maxDistance = 520;
 
       const previousHandlers = controlHandlersRef.current;
@@ -506,7 +630,7 @@ export default function WorldGlobe({ cities, appearance = 'default', focusCityId
         || cities.find(item => item.status === 'lit')
         || cities[0];
       if (city) {
-        focusCity(city, 850, focusAltitude);
+        focusCity(city, animateIn ? 850 : 0, focusAltitude);
         homeFocusCityIdRef.current = city.id;
       }
       clearIdleTimer();
@@ -520,7 +644,7 @@ export default function WorldGlobe({ cities, appearance = 'default', focusCityId
     } finally {
       configuringRef.current = false;
     }
-  }, [applyGlobeLighting, cities, clearIdleTimer, focusAltitude, focusCity, focusCityId, scheduleAutoRotate, setAutoRotate]);
+  }, [animateIn, applyGlobeLighting, cities, clearIdleTimer, compactMarkers, focusAltitude, focusCity, focusCityId, scheduleAutoRotate, setAutoRotate]);
 
   useEffect(() => {
     if (!isReady) return;
@@ -949,8 +1073,9 @@ export default function WorldGlobe({ cities, appearance = 'default', focusCityId
         </div>
       )}
 
-      <Globe
+      {size.width > 1 && size.height > 1 && <Globe
         ref={globeRef}
+        animateIn={animateIn}
         width={size.width}
         height={size.height}
         backgroundColor="rgba(0,0,0,0)"
@@ -1043,7 +1168,10 @@ export default function WorldGlobe({ cities, appearance = 'default', focusCityId
         arcDashAnimateTime={0}
         arcsTransitionDuration={reducedMotion ? 0 : 350}
         onGlobeReady={configureGlobe}
-      />
+      />}
+
+      {compactMarkers && isReady && globeRef.current &&
+        <CityMarkers cities={cities} globe={globeRef.current} onCityClick={handlePointClick} />}
 
       {appearance === 'aurora' && (
         <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden" aria-hidden="true">

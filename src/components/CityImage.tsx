@@ -3,16 +3,20 @@ import type { HTMLAttributeReferrerPolicy } from 'react';
 import { Landmark } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { resolveLocalImage } from '../lib/localImages';
+import { isImageReady, markImageReady } from '../journey/imageLoading';
+import { imagePlaceholderStyle, useImagePlaceholder } from '../journey/useImagePlaceholder';
 
 interface CityImageProps {
   src?: string;
   optimizedSrc?: string;
+  previewSrc?: string;
   alt: string;
   className?: string;
   fallbackLabel?: string;
   referrerPolicy?: HTMLAttributeReferrerPolicy;
   loading?: 'eager' | 'lazy';
   fetchPriority?: 'high' | 'low' | 'auto';
+  onImageReady?: (url: string) => void;
 }
 
 const cityGradientStops = [
@@ -26,36 +30,60 @@ function getGradientIndex(label: string) {
   return Array.from(label).reduce((sum, char) => sum + char.charCodeAt(0), 0) % cityGradientStops.length;
 }
 
-export default function CityImage({ src, optimizedSrc, alt, className, fallbackLabel, referrerPolicy = 'no-referrer', loading = 'lazy', fetchPriority = 'auto' }: CityImageProps) {
+export default function CityImage({ src, optimizedSrc, previewSrc, alt, className, fallbackLabel, referrerPolicy = 'no-referrer', loading = 'lazy', fetchPriority = 'auto', onImageReady }: CityImageProps) {
   const [failed, setFailed] = useState(false);
   const [failedVariant, setFailedVariant] = useState<string>();
+  const [loadedSrc, setLoadedSrc] = useState<string>();
   const label = fallbackLabel || alt || 'CITY';
   const original = resolveLocalImage(src);
   const variant = optimizedSrc !== original && optimizedSrc !== failedVariant ? optimizedSrc : undefined;
+  const target = variant ?? original;
+  // Only reuse an already displayed thumbnail. Avoid downloading a second
+  // image merely to create a placeholder for a fast full-size response.
+  const preview = previewSrc && previewSrc !== target && isImageReady(previewSrc) ? previewSrc : undefined;
+  const showPreview = !!preview && loadedSrc !== target && !isImageReady(target);
+  const placeholder = useImagePlaceholder(target, !showPreview && !failed && loadedSrc !== target && !isImageReady(target));
 
   useEffect(() => {
     setFailed(false);
-  }, [src]);
+  }, [src, optimizedSrc]);
+  useEffect(() => {
+    if (!failed && !failedVariant) return;
+    const retry = () => { setFailed(false); setFailedVariant(undefined); };
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [failed, failedVariant]);
 
   const gradient = useMemo(() => {
     const [accent, base] = cityGradientStops[getGradientIndex(label)];
     return `radial-gradient(circle at 34% 26%, ${accent}, transparent 34%), linear-gradient(135deg, ${base}, rgba(2,6,23,0.96))`;
   }, [label]);
 
-  if (src && !failed) {
+  if (src && !failed && target) {
     return (
+      <>
+      {showPreview && <img src={preview} alt="" aria-hidden="true" className={className}
+        loading={loading} decoding="async" referrerPolicy={referrerPolicy} />}
       <img
-        src={variant ?? original}
+        src={target}
         alt={alt}
         className={className}
         loading={loading}
         fetchPriority={fetchPriority}
         decoding="async"
         referrerPolicy={referrerPolicy}
+        style={showPreview ? { opacity: 0 } : imagePlaceholderStyle(placeholder)}
+        onLoad={() => {
+          markImageReady(target);
+          setLoadedSrc(target);
+          onImageReady?.(target);
+        }}
         onError={() => variant ? setFailedVariant(variant) : setFailed(true)}
       />
+      </>
     );
   }
+  if (preview) return <img src={preview} alt={alt} className={className} decoding="async" referrerPolicy={referrerPolicy} />;
 
   return (
     <div
