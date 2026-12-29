@@ -12,7 +12,7 @@ import { getRouteCover } from '../../data/routeCovers';
 import { getDemoRouteRunnerCount, getRouteRunners } from '../../data/routeRunners';
 import { CITY_PHOTOS } from '../../data/additionalPhotos';
 import { getCityRouteSequence } from '../../journey/routeList';
-import { getCityRouteReleaseDate, getJourneyCity, getJourneyRoute, hasPublishedCityRoutes, JOURNEY_CITIES as JOURNEY_CITY_SEQUENCE, WORLD_COUNTRY_COUNT } from '../../journey/data';
+import { getCityRouteReleaseDate, getJourneyCity, getJourneyRoute, hasPublishedCityRoutes, JOURNEY_CITIES as JOURNEY_CITY_SEQUENCE } from '../../journey/data';
 import {
   createPrototypeJourneyState, getNextCityIds, getCityPlanTotals, getCityStatus, isJourneyCityComplete,
   getCompletedRouteIds, getCountryLevelProgress, getJourneyTotals, getOpenRouteCount, getRouteStatus, journeyReducer
@@ -522,10 +522,9 @@ function HomePage({ state, city, covered, mapView, overview, onOverviewChange, o
           data-grid={showGrid || undefined} data-reduced-motion={controls.reduceMotion || undefined}>
           <header ref={headingRef} className={homeStyles.heading}>
             <div className={homeStyles.cityHeading}>
-              <h1 id="home-city-title">全球城市</h1>
-              <span className={homeStyles.countryCount}>
-                <span className="sr-only">已上线国家</span>
-                <strong>{publishedCountryCount}</strong>/{WORLD_COUNTRY_COUNT}
+              <h1 id="home-city-title">已上线城市</h1>
+              <span className={homeStyles.publishedCount}>
+                <strong>{publishedCountryCount}</strong>国<strong>{cards.length}</strong>城
               </span>
             </div>
             {onChooseNext && (
