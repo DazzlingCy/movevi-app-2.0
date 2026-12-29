@@ -522,7 +522,7 @@ function HomePage({ state, city, covered, mapView, overview, onOverviewChange, o
           data-grid={showGrid || undefined} data-reduced-motion={controls.reduceMotion || undefined}>
           <header ref={headingRef} className={homeStyles.heading}>
             <div className={homeStyles.cityHeading}>
-              <h1 id="home-city-title">已上线城市</h1>
+              <h1 id="home-city-title">全球城市</h1>
               <span className={homeStyles.publishedCount}>
                 <strong>{publishedCountryCount}</strong>国<strong>{cards.length}</strong>城
               </span>
